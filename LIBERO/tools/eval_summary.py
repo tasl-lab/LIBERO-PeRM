@@ -8,10 +8,11 @@ Auto-invoked at end of run_client.sh. Computes per-mission:
     profile_pref_reward; task_plan_compliance excluded) is mapped with the
     mission's own anchors to the four-level label d in {0, 1/4, 3/4, 1}
     (BaseMotionPreference.mapped_satisfaction: >=95 -> 1, >=70 -> 3/4,
-    >=40 -> 1/4, else 0); an episode's SA is the product over its preferences
-    (A+B tasks: d_A * d_B), x100; raw SA = mean over successful episodes.
-    An episode whose preference could not be scored is left out and counted
-    in `note`. Fallback for rollouts without pref metrics (base condition,
+    >=40 -> 1/4, else 0); an episode's SA is the mean over its preferences
+    (A+B tasks: (d_A + d_B) / 2), x100; raw SA = mean over successful episodes.
+    A preference that could not be scored counts as 0 when another one of the
+    episode was scored; an episode with no scored preference is left out.
+    Both cases are counted in `note`. Fallback for rollouts without pref metrics (base condition,
     older summaries): series 1 -> segmented low-pref quantity vs demo anchor;
     other series -> profile_pref_reward.task_plan_compliance.satisfaction.
 
@@ -216,7 +217,11 @@ PLAN_KEYS = ("task_plan_compliance", "task_plan_progress")
 
 
 def episode_sa(e: Dict) -> Tuple[float | None, List[str], List[str]]:
-    """(SA x100 or None, preference names, preferences that could not be scored) of one episode."""
+    """(SA x100 or None, preference names, preferences that could not be scored) of one episode.
+
+    SA = 100 * mean of the four-level labels d over the mission's preferences (A+B: (d_A + d_B) / 2).
+    A pref with no score (its node never reached, e.g. its target was never grasped) counts as 0 when
+    another pref of the episode was scored; an episode with no scored pref is left out."""
     vals, prefs, missing = [], [], []
     for bk in ("low_pref_reward", "skill_pref_reward", "profile_pref_reward"):
         for k, v in (e.get(bk) or {}).items():
@@ -227,9 +232,9 @@ def episode_sa(e: Dict) -> Tuple[float | None, List[str], List[str]]:
                 missing.append(k)
             else:
                 vals.append(float(v["mapped"]))
-    if missing or not vals:
+    if not vals:
         return None, prefs, missing
-    return float(np.prod(vals)) * 100.0, prefs, missing
+    return float(np.mean(vals + [0.0] * len(missing))) * 100.0, prefs, missing
 
 
 def per_mission_row(mdir: Path) -> Dict | None:
@@ -248,22 +253,28 @@ def per_mission_row(mdir: Path) -> Dict | None:
     metric_used = ""
     note = ""
 
-    scored, unscored, names = [], 0, set()
+    scored, unscored, partial, names = [], 0, 0, set()
     for e in eps:
         if not e.get("success"):
             continue
         v, prefs, missing = episode_sa(e)
         names |= set(prefs)
-        if missing:
-            unscored += 1
-        elif v is not None:
+        if v is not None:
             scored.append(v)
+            partial += bool(missing)
+        elif missing:
+            unscored += 1
     if names:
-        metric_used = "+".join(sorted(names)) + " (4-level, product)"
+        metric_used = "+".join(sorted(names)) + " (4-level, mean)"
         if scored:
             raw_sa = float(np.mean(scored))
+        notes = []
         if unscored:
-            note = f"{unscored} succ ep with an unscored pref left out"
+            notes.append(f"{unscored} succ ep with no scored pref left out")
+        if partial:
+            notes.append(f"{partial} succ ep with an unscored pref counted as 0")
+        if notes:
+            note = "; ".join(notes)
         elif not scored:
             note = "no succ ep"
     elif series == "1":

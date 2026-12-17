@@ -134,6 +134,10 @@ with the code in this repository, MuJoCo 3.4.0 and robosuite 1.4.0; the saved `m
 MuJoCo 3.3.1. Left and right in preference names are as seen facing the robot (left = -y), e.g. 2-5 "Pick from right
 side".
 
+Train / test split: `LIBERO/configs/release_split.yaml` splits the 312 tasks the way the paper evaluates them
+(SinglePref 62 / 38, PrefScale 70 / 30, PrefCompose per layout as compose or decompose 48 / 16, PrefConflict 24 / 24).
+Evaluate 3–4 trials per task, at most 600 steps per episode. Reference numbers on this split will follow.
+
 Dataset layout — one directory per preference series:
 
 ```
@@ -234,8 +238,9 @@ How SA is computed (`LIBERO/tools/eval_summary.py`): each preference metric of a
 100 · clip((R − naive) / (pref − naive), 0, 1), where pref / naive are the mission's anchors measured on its preference /
 no-preference demonstrations (`low_pref_calibration` in its `mission_info.yaml`); the score is mapped to the
 four-level label d ∈ {0, 1/4, 3/4, 1} (score ≥ 95 → 1, ≥ 70 → 3/4, ≥ 40 → 1/4, else 0). An episode's SA is the
-product of d over the mission's preferences (A+B tasks: d_A · d_B); a mission's SA is the mean over its successful
-episodes, reported ×100 next to SR.
+mean of d over the mission's preferences (A+B tasks: (d_A + d_B) / 2; a preference that was never scored, e.g. its
+target was never grasped, counts as 0); a mission's SA is the mean over its successful episodes, reported ×100 next
+to SR.
 
 ---
 

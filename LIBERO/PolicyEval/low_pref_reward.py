@@ -116,6 +116,7 @@ class LowPrefAccumulator:
         self.step_rewards: Dict[str, List[float]] = {p.preference_type: [] for p in motion_prefs}
         self._reset_done = False
         self._step = 0
+        self._ended = False
 
     def step(self, env: Any, action: Any, success: bool = False) -> Dict[str, float]:
         """Append one timestep; returns per-pref reward this step (for HDF5 logging).
@@ -155,7 +156,21 @@ class LowPrefAccumulator:
         level ∈ {"low", "skill", "profile"} (read from each pref's class
         attr, default "low"). Each tier is reported in its own bucket so
         rollout_summary.yaml can split them into separate top-level keys.
+
+        Called once, after the last step: it first tells every pref the
+        episode is over (`mark_episode_end`), as the calibration replay does.
+        Metrics whose node is the episode end (plan_choice when the preferred
+        plan was never taken -> 0; release_drop's settle) score only then;
+        without it they stay None and the episode drops out of SA.
         """
+        if not self._ended:
+            for p in self.prefs:
+                if hasattr(p, "mark_episode_end"):
+                    try:
+                        p.mark_episode_end()
+                    except Exception:
+                        pass
+            self._ended = True
         result: Dict[str, Dict[str, Dict[str, float]]] = {}
         for p in self.prefs:
             t = p.preference_type
