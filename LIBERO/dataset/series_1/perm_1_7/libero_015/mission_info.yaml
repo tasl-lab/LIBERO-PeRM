@@ -17,9 +17,9 @@ naive_plan:
 - - pick
   - chocolate_pudding_1
 - - put
-  - wooden_cabinet_1
+  - wooden_cabinet_1_cabinet_top
 - - close_drawer
-  - wooden_cabinet_1
+  - wooden_cabinet_1_cabinet_top
 task_plan:
 - - pick
   - chocolate_pudding_1
@@ -35,7 +35,7 @@ low_prefs:
   description: Move higher
 low_pref_calibration:
   height_offset:
-    pref_anchor: 0.422879
+    pref_anchor: 0.433825
     n_pref: 10
-    naive_anchor: 0.313712
+    naive_anchor: 0.325184
     n_naive: 10

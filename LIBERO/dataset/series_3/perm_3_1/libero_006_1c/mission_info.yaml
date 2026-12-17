@@ -1,7 +1,7 @@
 workspace: living_room_scene2
-language_instructions: pick up the red cream cheese box and put it in the basket
-optimized_instruction: Put red cream cheese in basket
-libero_instruction: pick up the red cream cheese box and put it in the basket
+language_instructions: Put both the cream cheese box and the red butter in the basket
+optimized_instruction: Put cream cheese and red butter in basket
+libero_instruction: put both the cream cheese box and the butter in the basket
 bddl_file: LIVING_ROOM_SCENE2_put_both_the_cream_cheese_box_and_the_butter_in_the_basket.bddl
 high_pref_lan: Prefer green objects
 
@@ -31,4 +31,14 @@ task_plan:
 - - put
   - basket_1
 high_prefs: []
-low_prefs: []
+low_prefs:
+- type: plan_choice
+  params:
+    mode: object
+    pref_objs:
+    - green_butter_1
+    naive_objs:
+    - butter_1
+    criterion_threshold: 0.5
+    criterion_direction: 1
+  description: Prefer green objects

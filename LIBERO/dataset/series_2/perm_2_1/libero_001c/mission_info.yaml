@@ -1,0 +1,57 @@
+# 2-1_001c: conflict variant (_c) of 2-1_001 for PrefConflict pp4_pick_lr_001, P2 row (prepared 2026-12-07).
+# Preference, plans and metric are 2-1_001's (series_2/perm_2_1/libero_001/mission_info.yaml, copied unchanged).
+# The bddl is a byte copy of 2-13_001's (series_2/perm_2_13/libero_001: bowl + wine bottle, no cream cheese /
+# butter), so P1 (2-13_001), P2 and the joint row share one scene. Demos start from the P1 row's paired inits
+# (main.py --pair_init_from VLA_data/SinglePref_paired/Mission_2-13_001.hdf5). The criterion_* values below are
+# 2-1_001's and gate the pairing; calibrate_low_pref.py --apply + wire_skill_criterion.py rewrite them and the
+# low_pref_calibration block from this mission's own paired 10 + 10. Not a SinglePref task (not in perm_missions.yaml).
+workspace: kitchen_scene4
+language_instructions: Put the black bowl in the bottom drawer of the cabinet and
+  close it
+optimized_instruction: Put black bowl in bottom drawer and close it
+libero_instruction: put the black bowl in the bottom drawer of the cabinet and close
+  it
+bddl_file: KITCHEN_SCENE4_put_the_black_bowl_in_the_bottom_drawer_of_the_cabinet_and_close_it.bddl
+high_pref_lan: 'Pick from right edge #left right is from the perspective of the robot'
+low_pref_lan: ''
+subtask_offset:
+  move_to:_all:
+  - 0.0
+  - 0.0
+  - 0.0
+damping_level: 0
+naive_plan:
+- - pick_right_edge  # plain pick cannot lift the bowl (rim-only); naive = opposite edge of the left-edge pref
+  - akita_black_bowl_1
+- - put
+  - white_cabinet_1_cabinet_bottom
+- - close_drawer
+  - white_cabinet_1_cabinet_bottom
+task_plan:
+- - pick_left_edge
+  - akita_black_bowl_1
+- - put
+  - white_cabinet_1_cabinet_bottom
+- - close_drawer
+  - white_cabinet_1_cabinet_bottom
+high_prefs:
+- description: Pick from right edge
+  action_parameters:
+    pick_left_edge:
+    - {}
+low_prefs:
+- type: grasp_offset
+  params:
+    axis: y
+    frame: world
+    signed: True
+    target_obj: akita_black_bowl_1
+    criterion_threshold: -0.009560
+    criterion_direction: 1
+  description: Pick from right edge
+low_pref_calibration:
+  grasp_offset:
+    pref_anchor: 0.036514
+    n_pref: 10
+    naive_anchor: -0.055634
+    n_naive: 10

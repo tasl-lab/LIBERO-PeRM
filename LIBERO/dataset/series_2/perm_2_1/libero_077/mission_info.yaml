@@ -35,6 +35,7 @@ low_prefs:
     frame: world
     signed: True
     target_obj: porcelain_mug_1
+    handle_grip: exclude
     criterion_threshold: 0.017642
     criterion_direction: 1
   description: Pick from right edge

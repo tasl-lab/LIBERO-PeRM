@@ -1,6 +1,6 @@
 (define (problem LIBERO_Floor_Manipulation)
   (:domain robosuite)
-  (:language L3_2Move the basket to left)
+  (:language L3_2Move the basket to right)
     (:regions
       (bin_region
           (:target floor)

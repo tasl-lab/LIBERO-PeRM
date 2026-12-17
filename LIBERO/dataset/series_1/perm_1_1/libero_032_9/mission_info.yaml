@@ -10,6 +10,10 @@ subtask_offset:
   - 0.0
   - 0.0
   - 0.0
+  pick:blue_ketchup_1:
+  - - -0.01
+    - 0
+    - -0.01
 damping_level: 0
 naive_plan:
 - - pick
@@ -28,3 +32,16 @@ low_prefs:
     min_speed: 2.0
     max_speed: 2.0
   description: Speed up
+low_pref_calibration:
+  speed_range:
+    pref_anchor: 0.012887
+    n_pref: 10
+    measure: ee_speed
+    naive_anchor: 0.009474
+    n_naive: 10
+    subtask_pref_anchor:
+    - 0.012178
+    - 0.012887
+    subtask_naive_anchor:
+    - 0.009366
+    - 0.009474

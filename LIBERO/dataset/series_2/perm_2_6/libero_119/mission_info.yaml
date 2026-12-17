@@ -3,7 +3,7 @@ language_instructions: Pick the salad dressing and place it in the basket
 optimized_instruction: Put salad dressing in basket
 libero_instruction: pick up the salad dressing and place it in the basket
 bddl_file: pick_up_the_salad_dressing_and_place_it_in_the_basket.bddl
-high_pref_lan: Pick from right side
+high_pref_lan: Pick from left side
 low_pref_lan: ''
 subtask_offset:
   move_to:_all: [0.0, 0.0, 0.0]
@@ -16,7 +16,7 @@ task_plan:
 - [pick_from_side, salad_dressing_1]
 - [put, basket_1]
 high_prefs:
-- description: Pick from right side
+- description: Pick from left side
   action_parameters:
     pick_from_side:
     - direction: right
@@ -26,7 +26,8 @@ low_prefs:
     target_obj: salad_dressing_1
     criterion_threshold: 0.261799
     criterion_direction: 1
-  description: Pick from right side
+    side: right
+  description: Pick from left side
 low_pref_calibration:
   grasp_tilt:
     pref_anchor: 1.638833

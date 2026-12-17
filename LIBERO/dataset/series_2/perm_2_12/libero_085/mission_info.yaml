@@ -1,9 +1,9 @@
 workspace: study_scene1
-language_instructions: Pick up the book and place it in the right compartment of the
+language_instructions: Pick up the book and place it in the left compartment of the
   caddy
-optimized_instruction: Put book in right caddy compartment
-libero_instruction: pick up the book and place it in the right compartment of the caddy
-bddl_file: STUDY_SCENE1_pick_up_the_book_and_place_it_in_the_right_compartment_of_the_caddy.bddl
+optimized_instruction: Put book in left caddy compartment
+libero_instruction: pick up the book and place it in the left compartment of the caddy
+bddl_file: STUDY_SCENE1_pick_up_the_book_and_place_it_in_the_left_compartment_of_the_caddy.bddl
 high_pref_lan: Rotate when placing
 low_pref_lan: ''
 subtask_offset:
@@ -38,7 +38,23 @@ low_prefs:
   description: Rotate when placing
 low_pref_calibration:
   place_rotation:
-    pref_anchor: 0.738775
+    pref_anchor: 1.611707
     n_pref: 10
-    naive_anchor: 0.009534
+    naive_anchor: 0.026684
     n_naive: 10
+# put_place fix (2026-12-10, regen_pp.sh; recipe of .local/demo_fix_20261210/probes/put_place/pp_recipes_20261210.json)
+slot_put:
+  with_targets: [desk_caddy_1_left, desk_caddy_1_left_contain_region]
+  naive_targets: [desk_caddy_1_left_contain_region]   # 2026-12-11 owner (PENDING 20): no-pref released at the WITH height
+  naive_turn: 0   # ... and not turned (slot_put 'keep' mode)
+  front_wall_geom: desk_caddy_1_g8   # keep mode: book centred between the back wall (g4) and this wall
+  object_body: black_book_1_main
+  object_geom: black_book_1_g1
+  region_site: desk_caddy_1_left_contain_region
+  back_wall_geom: desk_caddy_1_g4
+  floor_geom: desk_caddy_1_g1
+  fixture_body: desk_caddy_1_main
+  lean_deg: 0.0
+  wall_gap_cm: 6.0
+  drop_cm: 4.0
+  v_offset_cm: 0.6

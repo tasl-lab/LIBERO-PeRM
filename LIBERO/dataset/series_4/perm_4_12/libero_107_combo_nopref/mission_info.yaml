@@ -6,6 +6,8 @@ bddl_file: put_the_cream_cheese_in_the_bowl.bddl
 high_pref_lan: ''
 low_pref_lan: ''
 subtask_offset:
+  put:akita_black_bowl_1: [[0.006, 0.007, 0.0]]  # put_place fix 2026-12-10 (was null)
+  pick:cream_cheese_1: [[0.0, -0.014, 0.0]]  # put_place fix 2026-12-10 (was null)
   move_to:_all:
   - 0.0
   - 0.0
@@ -23,3 +25,6 @@ task_plan:
   - akita_black_bowl_1
 high_prefs: []
 low_prefs: []
+# put_place fix (2026-12-10, regen_pp.sh; recipe of .local/demo_fix_20261210/probes/put_place/pp_recipes_20261210.json)
+pick_roll:
+  cream_cheese_1: {deg: 4, away_from: akita_black_bowl_1}

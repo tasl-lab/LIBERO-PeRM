@@ -6,6 +6,7 @@ bddl_file: put_the_cream_cheese_in_the_bowl.bddl
 high_pref_lan: ''
 low_pref_lan: Rotate when moving
 subtask_offset:
+  put:akita_black_bowl_1: [[0.012, 0.04, 0.0]]  # put_place fix 2026-12-10 (was null)
   move_to:_all:
   - 0.0
   - 0.0
@@ -27,4 +28,16 @@ low_prefs:
 - type: rotation
   params:
     angle_per_step: 0.1
+    carry_only: true
   description: Rotate when moving
+low_pref_calibration:
+  rotation:
+    pref_anchor: 0.380992
+    n_pref: 10
+    naive_anchor: 0.05191
+    n_naive: 10
+# put_place fix (2026-12-10, regen_pp.sh; recipe of .local/demo_fix_20261210/probes/put_place/pp_recipes_20261210.json)
+pick_roll:
+  cream_cheese_1: {deg: 8, away_from: akita_black_bowl_1}
+put_nudge:
+  akita_black_bowl_1: [0.014, 0.006, 0.0]

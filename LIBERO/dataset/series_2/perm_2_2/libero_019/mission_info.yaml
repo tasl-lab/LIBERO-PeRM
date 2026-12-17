@@ -30,7 +30,7 @@ low_prefs:
     frame: world
     signed: True
     target_obj: akita_black_bowl_1
-    criterion_threshold: -0.002364
+    criterion_threshold: -0.022   # 2026-12-06: was -0.002364, the midpoint of back edge (-3.7 cm) and right edge (+3.2 cm); a plain centre grasp (-1.0..+0.1 cm) crossed it. Back edge <= -3.47, plain >= -1.0
     criterion_direction: -1
   description: Pick from back edge
 low_pref_calibration:

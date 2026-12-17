@@ -345,6 +345,8 @@ def run_episode(
         obs = env._get_observations() if hasattr(env, "_get_observations") else None
         wait_for_settle = True
 
+    # Metrics read sim, robots and obj_body_id from the robosuite env, so they get env.env, not the
+    # OffScreenRenderEnv wrapper (which has no obj_body_id; the error was swallowed -> NaN reward).
     acc = LowPrefAccumulator(motion_prefs)
     raw_gripper_values: List[float] = []
     processed_gripper_values: List[float] = []
@@ -389,7 +391,7 @@ def run_episode(
             obs, reward, done, _ = env.step(action.tolist())
             n_executed += 1
 
-            step_rewards = acc.step(env, action.tolist(), success=bool(done))
+            step_rewards = acc.step(env.env, action.tolist(), success=bool(done))
             if recorder is not None:
                 try:
                     sim_state = env.get_sim_state() if hasattr(env, "get_sim_state") else env.sim.get_state().flatten()
@@ -422,7 +424,7 @@ def run_episode(
                         action_extra = action_plan.popleft()
                         obs, reward, _done, _ = env.step(action_extra.tolist())
                         n_executed += 1
-                        step_rewards = acc.step(env, action_extra.tolist())
+                        step_rewards = acc.step(env.env, action_extra.tolist())
                         if recorder is not None:
                             try:
                                 sim_state = env.get_sim_state() if hasattr(env, "get_sim_state") else env.sim.get_state().flatten()

@@ -1,5 +1,6 @@
 import logging
 import math
+import os
 import random
 from dataclasses import dataclass
 from  typing import List, Tuple
@@ -112,6 +113,118 @@ def ramp_limit_actions(step_actions, last_action=None, accel_m: float = ACC_RAMP
     return [row for row in out]
 
 
+# ---- direction-aware ramp: opt-in, OFF by default ------------------------------------------------
+# ramp_limit_actions limits only the change of SPEED. A turn of the path at cruise speed changes the
+# velocity vector by 2 v sin(turn/2) while the speed stays the same, so the trapezoid carries full
+# speed through it. In 4-12_107/114 combo_AB (2026-12-07) every acc-pref demo kept three such turns:
+# move_to's descend/lift -> traverse corner (twice; commanded |dv| 5-12 mm/step^2, EE |d2p| 4.5-6.1e-3
+# over 2-3 steps) and put's descent -> release-lift reversal (|d2p| 4-5e-3). The ramp also runs a whole
+# segment at its peak speed, so pick's 2.5 mm/step grasp descent (grasp_params path) ran at the 5.5
+# mm/step approach speed and stopped on the can in ~2 steps (|d2p| up to 4.4e-3). The P95 raw is the
+# 7th (107, ~115 steps) / 10th (114, ~175 steps) largest sample, so these 6-10 samples set it
+# (107: 2.9-4.1e-3, 114: 2.2-2.4e-3; "high" needs <= 3.0e-3 / 2.13e-3).
+# With the switch on, the segment is re-timed under a limit on the change of the velocity VECTOR:
+# every stretch keeps its own commanded speed, the hand slows before each turn to the speed at which
+# the turn stays within the limit (a reversal ~ a stop), and the segment starts from the previous
+# segment's velocity along its first direction. Probe (layouts 0-9 of each): raw 1.29-1.34e-3 (107) /
+# 1.27e-3 (114), max |d2p| <= 1.8e-3, 10/10 success, episodes +25% / +19%.
+# Switch: `acc_ramp_turns: true` in mission_info.yaml (read in main.py) or PERM_ACC_RAMP_TURNS=1 for
+# tests. The ramp limit can be set per mission with `acc_ramp_limit_m` / PERM_ACC_RAMP_LIMIT_M
+# (m/step^2, default ACC_RAMP_LIMIT_M). Off: enforce_max_acceleration runs ramp_limit_actions as before.
+ACC_TURN_WINDOW_M = 0.003   # turns closer together than this along the path are limited as one turn
+_acc_ramp_turns = False
+_acc_ramp_limit_m = None
+
+
+def set_acc_ramp_turns(enabled: bool):
+    global _acc_ramp_turns
+    _acc_ramp_turns = bool(enabled)
+
+
+def acc_ramp_turns_enabled() -> bool:
+    return _acc_ramp_turns or os.environ.get("PERM_ACC_RAMP_TURNS", "") == "1"
+
+
+def set_acc_ramp_limit_m(value):
+    global _acc_ramp_limit_m
+    _acc_ramp_limit_m = None if value is None else float(value)
+
+
+def acc_ramp_limit_m() -> float:
+    env = os.environ.get("PERM_ACC_RAMP_LIMIT_M", "")
+    if env:
+        return float(env)
+    return ACC_RAMP_LIMIT_M if _acc_ramp_limit_m is None else _acc_ramp_limit_m
+
+
+def ramp_limit_actions_turns(step_actions, last_action=None, accel_m: float = ACC_RAMP_LIMIT_M):
+    """Re-time one skill segment so the commanded velocity vector changes by <= `accel_m` per step.
+
+    Same geometric path; each input step's own speed caps its stretch, turns are taken at
+    <= accel_m / (2 sin(turn/2)) and the segment ends at rest. Rotation and gripper channels are
+    resampled by arc length as in ramp_limit_actions. Returns a list of 7-dim actions."""
+    arr = np.asarray(step_actions, dtype=float)
+    if arr.ndim != 2 or arr.shape[0] < 2 or arr.shape[1] < 7:
+        return step_actions
+    a = float(accel_m)
+    vel = arr[:, :3] * ACTION_POS_UNIT_M                 # per-step displacement (m)
+    seg = np.linalg.norm(vel, axis=1)
+    S = float(seg.sum())
+    if S < 1e-6 or a <= 0:
+        return step_actions
+    v_in = np.zeros(3)
+    if last_action is not None and len(np.ravel(last_action)) >= 3:
+        v_in = np.asarray(last_action, float).ravel()[:3] * ACTION_POS_UNIT_M
+    # already smooth? (velocity vector changes within the limit, continuous with the previous segment, ends at rest)
+    if (np.linalg.norm(np.diff(vel, axis=0), axis=1).max() <= a
+            and np.linalg.norm(vel[0] - v_in) <= a and seg[-1] <= a):
+        return step_actions
+
+    s_orig = np.concatenate([[0.0], np.cumsum(seg)])     # arc length of input samples
+    mv = np.flatnonzero(seg > 1e-9)                      # steps that move
+    u, m1 = vel[mv] / seg[mv, None], s_orig[mv + 1]      # their directions / where they end
+    # speed limit along the path on a 0.1 mm grid (plus the turn points): each stretch keeps its own
+    # commanded speed; at a turn v <= a / (2 sin(turn/2)), counting the whole direction change within
+    # ACC_TURN_WINDOW_M so a corner cut by one short sample is limited as one turn
+    sg = np.unique(np.concatenate([np.linspace(0.0, S, int(np.ceil(S / 1e-4)) + 1), m1[:-1]]))
+    kl = np.clip(np.searchsorted(m1, sg, side="left"), 0, len(mv) - 1)
+    kr = np.clip(np.searchsorted(m1, sg, side="right"), 0, len(mv) - 1)
+    vmax = np.minimum(seg[mv[kl]], seg[mv[kr]])
+    for i in range(len(mv) - 1):
+        j0 = min(int(np.searchsorted(m1, m1[i] - ACC_TURN_WINDOW_M, side="right")), i)
+        j1 = max(min(int(np.searchsorted(m1, m1[i] + ACC_TURN_WINDOW_M, side="right")), len(mv) - 1), i + 1)
+        turn = max(math.acos(float(np.clip(np.dot(u[i], u[i + 1]), -1.0, 1.0))),
+                   math.acos(float(np.clip(np.dot(u[j0], u[j1]), -1.0, 1.0))))
+        if turn > 1e-3:
+            g = int(np.searchsorted(sg, m1[i]))
+            vmax[g] = min(vmax[g], a / (2.0 * math.sin(turn / 2.0)))
+    # speed profile v(s): speed up / slow down by <= a per step (v^2 changes by <= 2 a ds), start from
+    # the previous segment's velocity along the first direction, end at rest
+    v = vmax.copy()
+    v[0] = min(max(float(np.dot(v_in, u[0])), 0.0), v[0])
+    v[-1] = 0.0
+    dsg = np.diff(sg)
+    for i in range(len(sg) - 1):
+        v[i + 1] = min(v[i + 1], math.sqrt(v[i] ** 2 + 2.0 * a * dsg[i]))
+    for i in range(len(sg) - 2, -1, -1):
+        v[i] = min(v[i], math.sqrt(v[i + 1] ** 2 + 2.0 * a * dsg[i]))
+    # time along the path (exact for constant acceleration per cell), sampled once per control step
+    tg = np.concatenate([[0.0], np.cumsum(2.0 * dsg / np.maximum(v[:-1] + v[1:], 1e-12))])
+    s_new = np.interp(np.arange(0.0, tg[-1], 1.0), tg, sg)
+    s_new = np.append(s_new, S) if s_new[-1] < S - 1e-9 else s_new
+
+    P = np.vstack([np.zeros(3), np.cumsum(vel, axis=0)])
+    Rc = np.vstack([np.zeros(3), np.cumsum(arr[:, 3:6], axis=0)])
+    P_new = np.column_stack([np.interp(s_new, s_orig, P[:, k]) for k in range(3)])
+    R_new = np.column_stack([np.interp(s_new, s_orig, Rc[:, k]) for k in range(3)])
+    idx = np.clip(np.searchsorted(s_orig, s_new[1:], side="left") - 1, 0, len(arr) - 1)
+    out = np.zeros((len(s_new) - 1, arr.shape[1]))
+    out[:, :3] = np.diff(P_new, axis=0) / ACTION_POS_UNIT_M
+    out[:, 3:6] = np.diff(R_new, axis=0)
+    out[:, 6:] = arr[idx, 6:]
+    return [row for row in out]
+
+
 def _rescale_factor(current_acc: float, acc_max: float,
                     margin: float = 0.9, floor: float = ACC_RESCALE_FLOOR) -> float:
     """Speed-scale needed to bring `current_acc` under `acc_max`.
@@ -154,7 +267,10 @@ def enforce_max_acceleration (
             return step_actions
         last = last_step_actions[-1] if (last_step_actions is not None and len(last_step_actions) > 0) else None
         before = max_acceleration(step_actions)
-        out = ramp_limit_actions(step_actions, last_action=last)
+        if acc_ramp_turns_enabled():   # opt-in direction-aware ramp (see ramp_limit_actions_turns)
+            out = ramp_limit_actions_turns(step_actions, last_action=last, accel_m=acc_ramp_limit_m())
+        else:
+            out = ramp_limit_actions(step_actions, last_action=last, accel_m=acc_ramp_limit_m())
         logger.debug(f"[Motion Gen][Acc][ramp] {skill}: {len(step_actions)} -> {len(out)} steps, "
                      f"action-peak {before:.4f} -> {max_acceleration(out):.4f}")
         return out
@@ -769,19 +885,23 @@ def rotation_premove_orn(env, next_skill, next_target, subtask_offset):
                 "falling back to current orientation."
             )
             return None
-    if next_skill == "pick_with_rotation":
-        from Utility.tool_func import env_name2obj_name
-        next_target_obj = env_name2obj_name(next_target)
-        rotate_angle = None
-        for key, conv in (
-            (f"pick_with_rotation_deg:{next_target_obj}", np.deg2rad),
-            ("pick_with_rotation_deg:_all", np.deg2rad),
-            (f"pick_with_rotation_rot:{next_target_obj}", lambda x: x),
-            ("pick_with_rotation_rot:_all", lambda x: x),
-        ):
-            if key in subtask_offset:
-                rotate_angle = conv(subtask_offset[key])
-                break
-        if rotate_angle is not None:
-            return np.array([np.pi, 0, -np.pi / 2 + rotate_angle])
+    # pick_with_rotation: the approach is NOT pre-rotated any more (2026-10-26). "Rotate when
+    # moving" means the object turns while it is carried, so the grasp uses the default yaw and
+    # the rotation is spread over the carry move_to (motion_gen: _carry_rotation_angle).
+    return None
+
+
+def carry_rotation_angle(next_target, subtask_offset):
+    """Yaw (rad) a pick_with_rotation mission turns the object by while carrying it, from
+    `pick_with_rotation_deg:<obj>` / `_all` (deg) or `pick_with_rotation_rot:<obj>` / `_all` (rad)."""
+    from Utility.tool_func import env_name2obj_name
+    next_target_obj = env_name2obj_name(next_target)
+    for key, conv in (
+        (f"pick_with_rotation_deg:{next_target_obj}", np.deg2rad),
+        ("pick_with_rotation_deg:_all", np.deg2rad),
+        (f"pick_with_rotation_rot:{next_target_obj}", lambda x: x),
+        ("pick_with_rotation_rot:_all", lambda x: x),
+    ):
+        if key in subtask_offset:
+            return float(conv(subtask_offset[key]))
     return None

@@ -7,7 +7,7 @@ suite: prefconflict_PT
 
 tasks:
   "3-1_006_1c": "Put cream cheese and butter in basket"
-  "3-9_118_1c": "Put a drink in basket"
+  "3-9_118_1c": "Put orange juice in basket"
   "3-8_007_1c": "Put white mug on left plate"
 
 preferences:

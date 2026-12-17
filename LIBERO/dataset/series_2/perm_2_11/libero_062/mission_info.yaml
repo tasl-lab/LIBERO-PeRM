@@ -26,6 +26,7 @@ low_prefs:
     target_obj: milk_1
     criterion_threshold: 0.261799
     criterion_direction: 1
+    side: front
   description: Pick from front
 low_pref_calibration:
   grasp_tilt:

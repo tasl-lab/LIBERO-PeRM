@@ -3,7 +3,7 @@ language_instructions: Pick up a sauce and put it in the tray
 optimized_instruction: Put a sauce in tray
 libero_instruction: pick up the salad dressing and put it in the tray
 bddl_file: LIVING_ROOM_SCENE4_pick_up_the_salad_dressing_and_put_it_in_the_tray.bddl
-high_pref_lan: Prefer sour sauces
+high_pref_lan: Prefer tomato sauces
 low_pref_lan: ''
 subtask_offset:
   move_to:_all: [0.0, 0.0, 0.0]
@@ -23,7 +23,7 @@ low_prefs:
     naive_objs: [new_salad_dressing_1]
     criterion_threshold: 0.5
     criterion_direction: 1
-  description: Prefer sour sauces
+  description: Prefer tomato sauces
 low_pref_calibration:
   plan_choice:
     pref_anchor: 1.0

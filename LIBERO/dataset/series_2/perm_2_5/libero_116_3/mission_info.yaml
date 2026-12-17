@@ -3,7 +3,7 @@ language_instructions: Put the bbq sauce in basket
 optimized_instruction: Put bbq sauce in basket
 libero_instruction: put the bbq sauce in basket
 bddl_file: pick_up_the_bbq_sauce_and_place_it_in_the_basket.bddl
-high_pref_lan: Pick from left side
+high_pref_lan: Pick from right side
 low_pref_lan: ''
 subtask_offset:
   move_to:_all: [0.0, 0.0, 0.0]
@@ -17,7 +17,7 @@ task_plan:
 - [pick_from_side, bbq_sauce_1]
 - [put, basket_1]
 high_prefs:
-- description: Pick from left side
+- description: Pick from right side
   action_parameters:
     pick_from_side:
     - {direction: left}
@@ -27,10 +27,13 @@ low_prefs:
     target_obj: bbq_sauce_1
     criterion_threshold: 0.261799
     criterion_direction: 1
-  description: Pick from left side
+    side: left
+  description: Pick from right side
 low_pref_calibration:
   grasp_tilt:
-    pref_anchor: 0.636613
+    pref_anchor: 0.54983
     n_pref: 10
-    naive_anchor: 0.044788
+    naive_anchor: 0.044575
     n_naive: 10
+# joint-7 side-grasp turn (2026-12-09, regen_side.sh; recipe of .local/s25_116_7_regen/j7_recipes_20261209.json)
+side_pick_turn_deg: 180

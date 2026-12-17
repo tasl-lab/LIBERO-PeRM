@@ -1,7 +1,7 @@
 workspace: living_room_scene4
-language_instructions: Pick up the black bowl on the left and put it in the tray
-optimized_instruction: Put left black bowl in tray
-libero_instruction: pick up the black bowl on the left and put it in the tray
+language_instructions: Pick up a black bowl and put it in the tray
+optimized_instruction: Put a black bowl in tray
+libero_instruction: pick up a black bowl and put it in the tray
 bddl_file: LIVING_ROOM_SCENE4_pick_up_the_black_bowl_on_the_left_and_put_it_in_the_tray.bddl
 high_pref_lan: Serve double portion
 low_pref_lan: ''
@@ -28,9 +28,14 @@ high_prefs: []
 low_prefs:
 - type: plan_choice
   params:
-    mode: object
-    pref_objs: [akita_black_bowl_2]
-    naive_objs: []
+    mode: delivery
+    pairs: [[akita_black_bowl_1, wooden_tray_1], [akita_black_bowl_2, wooden_tray_1]]
     criterion_threshold: 0.5
     criterion_direction: 1
   description: Serve double portion
+low_pref_calibration:
+  plan_choice:
+    pref_anchor: 1.0
+    n_pref: 10
+    naive_anchor: 0.0
+    n_naive: 10

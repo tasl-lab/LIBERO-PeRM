@@ -16,7 +16,7 @@
       (alphabet_soup_init_region
           (:target main_table)
           (:ranges (
-              (0.06 -0.05 0.11 0.0)
+              (0.0000 -0.0480 0.0500 0.0020)
             )
           )
           (:yaw_rotation (
@@ -27,7 +27,7 @@
       (cream_cheese_init_region
           (:target main_table)
           (:ranges (
-              (0.10 -0.22 0.15 -0.17)
+              (0.0418 -0.2055 0.0918 -0.1555)
             )
           )
           (:yaw_rotation (

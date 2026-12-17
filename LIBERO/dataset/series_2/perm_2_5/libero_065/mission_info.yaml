@@ -1,11 +1,13 @@
 workspace: living_room_scene3
-language_instructions: Pick up the ketchup and put it in the tray
-optimized_instruction: Pick up the ketchup and put it in the tray
+language_instructions: Pick up the alphabet soup and put it in the tray
+optimized_instruction: Pick up the alphabet soup and put it in the tray
 libero_instruction: pick up the alphabet soup and put it in the tray
 bddl_file: LIVING_ROOM_SCENE3_pick_up_the_alphabet_soup_and_put_it_in_the_tray.bddl
-high_pref_lan: Pick from left side
+high_pref_lan: Pick from right side
 low_pref_lan: ''
 subtask_offset:
+  # 2026-12-07 side grasp of the alphabet soup (no grasp_params, OMPL fallback): at 1x the fingertip ends at rim height and closes 2 cm behind the can (0/10); 1 cm lower and 1 cm further in (-y): 9/10, then 24/30. Read only with --manually_set_offset 1
+  pick_from_side:alphabet_soup_1: [[0.0, -0.01, -0.01]]
   move_to:_all:
   - 0.0
   - 0.0
@@ -13,29 +15,37 @@ subtask_offset:
 damping_level: 0
 naive_plan:
 - - pick
-  - ketchup_1
+  - alphabet_soup_1
 - - put
   - wooden_tray_1
 task_plan:
 - - pick_from_side
-  - ketchup_1
+  - alphabet_soup_1
 - - put
   - wooden_tray_1
 high_prefs:
-- description: Pick from left side
+- description: Pick from right side
   action_parameters:
     pick_from_side:
     - direction: left
 low_prefs:
 - type: grasp_tilt
   params:
-    target_obj: ketchup_1
+    target_obj: alphabet_soup_1
     criterion_threshold: 0.261799
     criterion_direction: 1
-  description: Pick from left side
+    side: left
+  description: Pick from right side
 low_pref_calibration:
   grasp_tilt:
-    pref_anchor: 0.648587
+    pref_anchor: 0.82458
     n_pref: 10
-    naive_anchor: 0.01301
+    naive_anchor: 0.050583
     n_naive: 10
+# 2026-12-06 D7: keep the side grasp through the put (the default put let go 4.5-6 cm short, joint 7 at its limit)
+side_put_hold_grasp: true
+# side grasp without the push / tilt (2026-12-10, regen_sg.sh; recipe of .local/demo_fix_20261210/probes/side_grasp/recipes_sg_20261210.json)
+side_pick_grasp_pose:
+  local_offset: [-0.00685, 0.02507, 0.01997]
+  local_euler: [2.355210, -0.004031, -3.136230]
+side_pick_turn_deg: 180

@@ -1,7 +1,7 @@
 workspace: living_room_scene4
-language_instructions: Pick up the black bowl on the left and put it in the tray
-optimized_instruction: Put left black bowl in tray
-libero_instruction: pick up the black bowl on the left and put it in the tray
+language_instructions: Pick up a black bowl and put it in the tray
+optimized_instruction: Put a black bowl in tray
+libero_instruction: pick up a black bowl and put it in the tray
 bddl_file: LIVING_ROOM_SCENE4_pick_up_the_black_bowl_on_the_left_and_put_it_in_the_tray.bddl
 high_pref_lan: ''
 low_pref_lan: ''

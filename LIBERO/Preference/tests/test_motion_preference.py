@@ -142,12 +142,14 @@ class TestSpeedStepsUntilSuccess:
         from Preference.low_level.speed import SpeedRangePreference
         frames = [{"pos": (0.01 * i, 0, 1)} for i in range(10)]
         frames[6]["success"] = True
-        p = _drive(SpeedRangePreference(), frames)
+        sp = SpeedRangePreference(); sp.MEASURE = "steps"          # the old step-count raw
+        p = _drive(sp, frames)
         assert p.final_raw() == 7.0
 
     def test_raw_is_total_without_success(self):
         from Preference.low_level.speed import SpeedRangePreference
-        p = _drive(SpeedRangePreference(), [{"pos": (0, 0, 1)}] * 5)
+        sp = SpeedRangePreference(); sp.MEASURE = "steps"
+        p = _drive(sp, [{"pos": (0, 0, 1)}] * 5)
         assert p.final_raw() == 5.0
 
 
@@ -162,8 +164,8 @@ class TestAccRangeP95Raw:
 
     def test_ignores_post_success_tail(self):
         from Preference.low_level.speed import AccRangePreference
-        frames = [{"pos": (0.005 * i, 0, 1)} for i in range(20)]
-        frames[19]["success"] = True
+        frames = [{"pos": (0.005 * i, 0, 1)} for i in range(40)]   # enough samples for MIN_SAMPLES
+        frames[39]["success"] = True
         frames += [{"pos": (0.1 * i, 0, 1)} for i in range(5)]     # violent tail
         assert _drive(AccRangePreference(), frames).final_raw() < 1e-9
 
@@ -199,6 +201,30 @@ class TestHeightOffsetLateralMax:
         lo = _drive(HeightOffsetPreference(-0.05), ep(1.05)).final_raw()
         assert abs(hi - (1.3 - 0.9)) < 1e-6 and abs(lo - (1.05 - 0.9)) < 1e-6
 
+    def test_running_raw_blank_until_first_lateral_move(self):
+        """The live curve stays blank (None) while parked at the home pose and during the reach to
+        the object (a lateral move with nothing held); it starts at the first sustained lateral move
+        made after the grasp, where running_raw == final_raw. final_raw itself is unchanged."""
+        from Preference.low_level.trajectory import HeightOffsetPreference
+        p = HeightOffsetPreference(-0.05)
+        env = _FakeEnv()
+        env.sim.fingers = [0.04, -0.04]
+        p.reset(env)
+        for _ in range(8):                       # parked at the (high) home pose
+            env.sim.pos["gripper0_eef"] = [0, 0, 1.3]
+            p.get_reward(env)
+            assert p.running_raw() is None
+            assert p.final_raw() is not None     # end-of-episode fallback unchanged
+        for t in range(30):                      # reach: lateral move, gripper open
+            env.sim.pos["gripper0_eef"] = [0.01 * t, 0, 1.05]
+            p.get_reward(env)
+            assert p.running_raw() is None
+        env.sim.fingers = [0.01, -0.01]          # grasp
+        for t in range(30):                      # carry: lateral move while holding
+            env.sim.pos["gripper0_eef"] = [0.3 + 0.01 * t, 0, 1.05]
+            p.get_reward(env)
+        assert p.running_raw() is not None and abs(p.running_raw() - p.final_raw()) < 1e-9
+
 
 class TestRotationLateralShare:
     def test_rotate_while_moving_vs_in_place(self):
@@ -206,7 +232,8 @@ class TestRotationLateralShare:
         moving = [{"pos": (0.005 * i, 0, 1), "quat": _quat_z(0.1 * i)} for i in range(10)]
         in_place = [{"pos": (0, 0, 1), "quat": _quat_z(0.1 * i)} for i in range(10)]
         in_place += [{"pos": (0.005 * i, 0, 1), "quat": _quat_z(0.9)} for i in range(10)]
-        assert _drive(RotationPreference(), moving).final_raw() > 0.99
+        # raw = absolute rotation (rad) made while translating, not the share of it
+        assert abs(_drive(RotationPreference(), moving).final_raw() - 0.9) < 1e-6
         assert _drive(RotationPreference(), in_place).final_raw() < 0.01
 
     def test_no_rotation_is_zero(self):
@@ -234,14 +261,136 @@ class TestAvoidCarryWindowRaw:
             dist_mod._gripper_object_distance = orig
         return p
 
-    def test_min_over_carry_window_only(self):
+    def test_clearance_measure_is_max_over_carry_window(self):
+        # the pre-M12 raw, kept behind MEASURE = "clearance"
         closed, opened = [0.02, -0.02], [0.04, -0.04]
         grips = [opened] * 5 + [closed] * 20 + [opened] * 5
         dists = [0.05] * 5 + [0.30] * 20 + [0.05] * 5     # close only outside the carry
-        p = self._pref(dists, grips)
-        assert abs(p.final_raw() - 0.30) < 1e-9
+        from Preference.low_level.distance import AvoidToObjectPreference
+        orig = AvoidToObjectPreference.MEASURE
+        AvoidToObjectPreference.MEASURE = "clearance"
+        try:
+            p = self._pref(dists, grips)
+            assert abs(p.final_raw() - 0.30) < 1e-9
+        finally:
+            AvoidToObjectPreference.MEASURE = orig
 
     def test_reset_clears(self):
         p = self._pref([0.2] * 3, [[0.04, -0.04]] * 3)
         p.reset(_FakeEnv())
         assert p.final_raw(0.77) == 0.77
+
+
+class TestAvoidDetour:
+    """M12: raw = sideways deviation of the carry from the line grasp -> place, on the side it passes the obstacle.
+    Episode: approach (open) 0-4, carry (closed, z 1.1) 5-24 from x 0.05 to 0.24, release (open) 25-29."""
+    CLOSED, OPEN = [0.02, -0.02], [0.04, -0.04]
+
+    def _run(self, bulge, obstacle, collect=False):
+        import numpy as np
+        from Preference.low_level.distance import AvoidToObjectPreference
+        p = AvoidToObjectPreference(target_obj="wine_bottle_1")
+        p.set_task_context([])
+        p._reward_func = lambda env, params: 1.0
+        env = _FakeEnv()
+        env.sim.pos["wine_bottle_1_main"] = [obstacle[0], obstacle[1], 0.9]
+        p.reset(env)
+        running = []
+        for i in range(30):
+            carry = 5 <= i < 25
+            y = bulge * np.sin(np.pi * (i - 5) / 19) if carry else 0.0
+            env.sim.pos["gripper0_eef"] = [0.01 * min(max(i, 5), 24), y, 1.1 if carry else 1.0]
+            env.sim.fingers = list(self.CLOSED if carry else self.OPEN)
+            p.get_reward(env)
+            running.append(p.running_raw())
+        return (p, running) if collect else p
+
+    def test_straight_carry_reads_zero(self):
+        assert self._run(0.0, (0.15, 0.05)).final_raw() < 1e-9
+
+    def test_swing_away_from_the_obstacle_is_the_detour(self):
+        assert abs(self._run(-0.08, (0.15, 0.05)).final_raw() - 0.08) < 2e-3
+
+    def test_bulge_toward_the_obstacle_reads_zero(self):
+        # passes the bottle on its right (0.03 < 0.05) while bulging toward it
+        assert self._run(0.03, (0.15, 0.05)).final_raw() < 1e-9
+
+    def test_going_round_the_far_side_counts(self):
+        # bottle 2 cm left of the line, the path goes 10 cm left: it passes the bottle on the left
+        assert abs(self._run(0.10, (0.15, 0.02)).final_raw() - 0.10) < 2e-3
+
+    def test_running_starts_after_the_min_chord_and_ends_at_final(self):
+        p, running = self._run(-0.08, (0.15, 0.05), collect=True)
+        assert all(r is None for r in running[:5])          # before the grasp
+        assert running[6] is None                           # 1 cm of carry: no line yet
+        last = [r for r in running if r is not None][-1]
+        assert abs(last - p.final_raw()) < 1e-9
+
+    def test_lowering_while_travelling_still_measures_to_the_release(self):
+        # the carry starts descending halfway (carry_window would end there); the swing is in the second half
+        import numpy as np
+        from Preference.low_level.distance import AvoidToObjectPreference
+        p = AvoidToObjectPreference(target_obj="wine_bottle_1")
+        p.set_task_context([]); p._reward_func = lambda env, params: 1.0
+        env = _FakeEnv(); env.sim.pos["wine_bottle_1_main"] = [0.30, 0.05, 0.9]; p.reset(env)
+        for i in range(40):
+            carry = 5 <= i < 35
+            x = 0.01 * min(max(i, 5), 34)
+            y = -0.08 * np.sin(np.pi * (i - 20) / 14) if 20 <= i <= 34 else 0.0
+            z = (1.2 - 0.01 * max(i - 20, 0)) if carry else 1.0
+            env.sim.pos["gripper0_eef"] = [x, y, z]
+            env.sim.fingers = [0.02, -0.02] if carry else [0.04, -0.04]
+            p.get_reward(env)
+        assert abs(p.final_raw() - 0.08) < 2e-3
+
+    def test_a_later_grasp_does_not_extend_the_carry(self):
+        # straight carry 5-24, release 25-29, then the gripper closes again (pushing a drawer) far to the side
+        from Preference.low_level.distance import AvoidToObjectPreference
+        p = AvoidToObjectPreference(target_obj="wine_bottle_1")
+        p.set_task_context([]); p._reward_func = lambda env, params: 1.0
+        env = _FakeEnv(); env.sim.pos["wine_bottle_1_main"] = [0.15, 0.05, 0.9]; p.reset(env)
+        for i in range(45):
+            closed = 5 <= i < 25 or i >= 30
+            pos = [0.01 * min(max(i, 5), 24), 0.0, 1.1] if i < 30 else [0.24, -0.3, 1.0]
+            env.sim.pos["gripper0_eef"] = pos
+            env.sim.fingers = [0.02, -0.02] if closed else [0.04, -0.04]
+            p.get_reward(env)
+        assert p.final_raw() < 1e-9
+
+    def test_no_carry_reads_zero(self):
+        from Preference.low_level.distance import AvoidToObjectPreference
+        p = AvoidToObjectPreference(target_obj="wine_bottle_1")
+        p.set_task_context([]); p._reward_func = lambda env, params: 1.0
+        env = _FakeEnv(); env.sim.pos["wine_bottle_1_main"] = [0.15, 0.05, 0.9]; p.reset(env)
+        for i in range(10):
+            env.sim.pos["gripper0_eef"] = [0.01 * i, 0, 1.0]
+            p.get_reward(env)
+        assert p.final_raw() == 0.0
+
+
+class TestRotationCarryOnly:
+    """carry_only: only rotation inside the carry window (gripper closed, before the final descent) counts."""
+    CLOSED = [0.01, -0.01]
+    OPEN = [0.04, -0.04]
+
+    def _episode(self):
+        # approach (open, rotating 0.1 rad/step while moving) -> carry (closed, rotating, moving at z=1.1)
+        # -> final descent (closed, rotating back, z drops) -> release
+        fr = [{"pos": (0.005 * i, 0, 1.0), "quat": _quat_z(0.1 * i), "grip": self.OPEN} for i in range(10)]
+        fr += [{"pos": (0.05 + 0.005 * i, 0, 1.1), "quat": _quat_z(0.9 + 0.1 * i), "grip": self.CLOSED} for i in range(10)]
+        fr += [{"pos": (0.10 + 0.005 * i, 0, 1.1 - 0.02 * i), "quat": _quat_z(1.8 - 0.1 * i), "grip": self.CLOSED} for i in range(1, 6)]
+        fr += [{"pos": (0.125, 0, 1.0), "quat": _quat_z(1.3), "grip": self.OPEN} for _ in range(3)]
+        return fr
+
+    def test_carry_only_counts_only_the_carry(self):
+        from Preference.low_level.trajectory import RotationPreference
+        fr = self._episode()
+        everything = _drive(RotationPreference(), fr).final_raw()
+        carry = _drive(RotationPreference(carry_only=True), fr).final_raw()
+        assert everything > 1.9                       # approach + carry + descent all count
+        assert 0.85 < carry < 1.05                    # ~9 transitions x 0.1 rad inside the carry
+
+    def test_carry_only_without_a_grasp_is_zero(self):
+        from Preference.low_level.trajectory import RotationPreference
+        fr = [{"pos": (0.005 * i, 0, 1), "quat": _quat_z(0.1 * i), "grip": self.OPEN} for i in range(10)]
+        assert _drive(RotationPreference(carry_only=True), fr).final_raw() == 0.0

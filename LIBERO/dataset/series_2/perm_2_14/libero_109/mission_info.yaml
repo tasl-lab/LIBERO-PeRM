@@ -38,7 +38,7 @@ low_prefs:
   description: Lay object down when placing
 low_pref_calibration:
   object_tilt:
-    pref_anchor: 0.891737
+    pref_anchor: 1.367333
     n_pref: 10
-    naive_anchor: 0.056094
+    naive_anchor: 0.05858
     n_naive: 10

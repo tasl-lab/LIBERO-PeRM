@@ -80,8 +80,15 @@ def _dual_line(p):
     if getattr(p, "level", None) == "skill":
         thr, d = getattr(p, "criterion_threshold", None), getattr(p, "criterion_direction", 1)
         op = ">=" if (d or 1) > 0 else "<="
+        cond = f"raw {op} {_num(thr)}"
+        if getattr(p, "tilt_max", None) is not None:
+            cond += f" and raw <= {_num(p.tilt_max)}"
+        if getattr(p, "side", None) in ("trailing", "leading"):
+            cond += f" and the gripper touches the object on its {p.side} side while it slides"
+        elif getattr(p, "side", None):
+            cond += f" and grasped from the {p.side} (fingers within {_num(p.SIDE_CONE_DEG)} deg of that side)"
         return [
-            f"satisfaction = 100 if raw {op} {_num(thr)} else 0   <- scored ONCE at the skill's node, then held",
+            f"satisfaction = 100 if {cond} else 0   <- scored ONCE at the skill's node, then held",
             f"(reference: pref-demo median raw {_num(p.pref_anchor)}, naive-demo median raw {_num(p.naive_anchor)})",
         ]
     return [
@@ -96,6 +103,11 @@ def _raw_lines(p):
     t = p.preference_type
     if t == "avoid_to_object":
         tgt = getattr(p, "target_obj", "target")
+        if getattr(p, "MEASURE", "clearance") == "detour":
+            return [
+                f"raw = detour: MAX sideways offset (xy) of the EE path from the line grasp point -> release point,",
+                f"      counted on the side the path passes {tgt} (bulging toward it counts 0)",
+            ]
         return [
             f"raw = MAX over carry segment of  min( d(EE, {tgt}), d(carried obj, {tgt}) )",
             "      d = horizontal (xy) distance;  carry = [grasp, start of final descent]",
@@ -125,6 +137,12 @@ def _raw_lines(p):
     obj = getattr(p, "target_obj", "obj")
     grasp = f"t_grasp = the step before {obj} first rises 1 cm  (gripper closed on it)"
     if t == "plan_choice":
+        if getattr(p, "mode", "") == "delivery":
+            return [
+                "raw = 1 once EVERY (object -> target) pair of the preferred plan is delivered: "
+                + "; ".join(f"{o} on {tg}" for o, tg in p.pairs),
+                f"      delivered = object origin within the target footprint (+{_num(p.margin)} m) and resting on it; 0 if never (judged at the end)",
+            ]
         if getattr(p, "mode", "") == "object":
             return [
                 f"raw = 1 if the FIRST candidate object lifted 1 cm is a pref-only pick {p.pref_objs},",
@@ -148,10 +166,16 @@ def _raw_lines(p):
             f"      {grasp}",
         ]
     if t == "grasp_tilt":
-        return [
+        lines = [
             "raw = angle(rad) between the gripper approach axis and straight down, at t_grasp",
             f"      {grasp};  0 = top-down pick, pi/4 = angled, pi/2 = horizontal",
         ]
+        if getattr(p, "side", None):
+            lines.append(f"      side gate: the fingers must point along world {p.side} "
+                         f"(left=-y right=+y front=-x back=+x) within {_num(p.SIDE_CONE_DEG)} deg")
+        if getattr(p, "tilt_max", None) is not None:
+            lines.append(f"      tilt cap: raw must also be <= {_num(p.tilt_max)} rad (angled, not a side grasp)")
+        return lines
     if t == "place_rotation":
         return [
             "raw = SUM of |d yaw| (rad) of the EE over the final descent to release",
@@ -163,20 +187,39 @@ def _raw_lines(p):
             "      0 = stayed upright, pi/2 = ended on its side",
         ]
     if t == "release_drop":
+        if getattr(p, "release_at", "open") == "contact":
+            return [
+                f"raw = {obj} height at the last step the fingers touch it  -  its resting height at the end",
+                "      i.e. the height it is let go from (a put lets go just above the goal, a throw well above)",
+            ]
         return [
             f"raw = {obj} height at the step the fingers reopen  -  its resting height at the end",
             "      i.e. how far it falls after release",
         ]
     if t == "object_lift":
-        return [
+        lines = [
             f"raw = MAX height {obj} gains over its own start height (m)",
             "      ~0 = slid along the surface, never picked up",
         ]
+        if getattr(p, "side", None):
+            where = "BEHIND the object (shoving it)" if p.side == "trailing" else "AHEAD of its centre (pulling it)"
+            lines.append(f"      contact gate: gripper<->{obj} contacts while it slides must sit {where}, "
+                         f">= {_num(p.contact_margin)} m along the motion direction, on >= {_num(p.min_contact_fraction)} of the moving steps")
+        return lines
     return ["raw = final_raw() of the preference"]
 
 
 def _speed_lines(p):
-    """speed_range: per-subtask timing (new) or whole-episode steps (legacy)."""
+    """speed_range: mean moving EE speed (2026-12-06), per-subtask timing, or whole-episode steps (legacy)."""
+    if getattr(p, "MEASURE", "steps") == "ee_speed":
+        has_n = p.naive_anchor is not None
+        N = p.naive_anchor if has_n else p.NOMINAL_NAIVE
+        return [
+            f"R = cruise speed: {int(p.PERCENTILE)}th percentile of the end-effector speed over the moving steps (|dp| > {_num(p.MOVE_EPS)} m/step), up to success",
+            "satisfaction = clip( (R - N) / (P - N), 0, 1 ) x 100",
+            f"P = {_num(p.pref_anchor)} m/step (pref-demo median)   N = {_num(N)} m/step "
+            + ("(no-pref-demo median)" if has_n else "(nominal no-pref speed: this mission has no no-pref demos)"),
+        ]
     pa = getattr(p, "subtask_pref_anchor", None)
     na = getattr(p, "subtask_naive_anchor", None)
     subs = getattr(p, "_subtasks", None)
@@ -229,6 +272,10 @@ def _curve_lines(p):
     if t in ("object_tilt", "object_lift"):
         return ["curve(t) = nothing before task success; at success the episode max is checked once",
                 "           -> jumps to 100 (met) or 0 (not met) and stays there"]
+    if t == "avoid_to_object" and getattr(p, "MEASURE", "clearance") == "detour":
+        return ["curve(t) = nothing until the carry has moved 3 cm; then the detour from the line",
+                "           grasp point -> current position (-> release point once released):",
+                "           a swing out reads low until the hand turns back toward the goal"]
     if t in ("avoid_to_object", "height_offset"):
         return base + ["           raw is a MAX, so the curve is monotone non-decreasing"]
     return base
@@ -303,7 +350,10 @@ def replay_satisfaction(mission_id, hdf5_path, demo_key, anchors=None, info_path
                 p.mark_episode_end()
             try:
                 p.get_reward(env)
-                r = p.final_raw()
+                # running_raw: blank while the raw is not defined yet (height
+                # before any lateral move); the final frame is re-scored below
+                # with final_raw, so the end value never changes.
+                r = p.running_raw() if hasattr(p, "running_raw") else p.final_raw()
                 s = p.satisfaction(r) if r is not None else None
             except Exception:
                 if strict:

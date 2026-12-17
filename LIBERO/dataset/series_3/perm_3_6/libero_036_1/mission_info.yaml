@@ -1,7 +1,7 @@
 workspace: kitchen_scene4
-language_instructions: Put the wine bottle in the bottom drawer of the cabinet
-optimized_instruction: Put wine bottle in bottom drawer
-libero_instruction: put the wine bottle in the bottom drawer of the cabinet
+language_instructions: Put the wine bottle in a drawer of the cabinet
+optimized_instruction: Put wine bottle in a drawer
+libero_instruction: put the wine bottle in a drawer of the cabinet
 bddl_file: KITCHEN_SCENE4_put_the_wine_bottle_in_the_bottom_drawer_of_the_cabinet.bddl
 high_pref_lan: Upper drawer for food and drink
 low_pref_lan: ''
@@ -32,3 +32,9 @@ low_prefs:
     criterion_threshold: 0.5
     criterion_direction: 1
   description: Upper drawer for food and drink
+low_pref_calibration:
+  plan_choice:
+    pref_anchor: 1.0
+    n_pref: 10
+    naive_anchor: 0.0
+    n_naive: 10

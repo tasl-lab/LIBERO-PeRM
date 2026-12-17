@@ -1,0 +1,69 @@
+# v2 (2026-12-08): pick_right_edge y offset -0.0505 (was -0.066): the fingers straddle the cup wall, so the mug is no longer
+# pulled 1.2-2.5 cm before the lift. Everything else as in v1.
+# 2-13_077c: conflict-only mission (_c) for PrefConflict pp8_grasp_077, P2 row. Replaces 2-1_077c (owner's decision 2026-12-08:
+# "Pick from right edge" overlapped the plain pick; the pair is now Pick by handle <-> Pick from left edge).
+# "Pick from left edge" = the -y rim, opposite the handle (the handle is at +y on this mug, yaw fixed by the bddl).
+# Skill names are mirrored as in the other 2-13 missions: pick_right_edge / put_right_edge go to -y (= "left" in the text).
+# The bddl is a byte copy of 2-3_077's (series_2/perm_2_3/libero_077), so P1 (2-3_077), P2 and the joint row share one scene.
+# Demos 0-9 start from the P1 row's paired inits (main.py --pair_init_from VLA_data/SinglePref_paired/Mission_2-3_077.hdf5),
+# the rest are fresh layouts.
+# The two subtask_offset entries are REQUIRED and are read only with main.py --manually_set_offset 1 (SK flag set + that
+# flag): without the pick offset pick_right_edge aims inside the cup, without the put offset the mug lands ~5 cm off the plate.
+# Probes 2026-12-07: 10/10 on the paired inits, 37/40 on fresh layouts (all 37 meet the criterion, 0/30 plain picks do).
+# criterion_* and low_pref_calibration are rewritten from this mission's own paired 10 + 10
+# (calibrate_low_pref.py --apply + wire_skill_criterion.py). Not a SinglePref task (not in perm_missions.yaml).
+workspace: living_room_scene5
+language_instructions: Put the white mug on the left plate
+optimized_instruction: Put white mug on left plate
+libero_instruction: put the white mug on the left plate
+bddl_file: LIVING_ROOM_SCENE5_put_the_white_mug_on_the_left_plate.bddl
+high_pref_lan: Pick from left edge
+low_pref_lan: ''
+subtask_offset:
+  move_to:_all:
+  - 0.0
+  - 0.0
+  - 0.0
+  pick_right_edge:porcelain_mug_1:
+  - - 0.02
+    - -0.0505
+    - 0.03
+  put_right_edge:plate_1:
+  - - -0.028
+    - 0.05
+    - 0.0
+damping_level: 0
+naive_plan:
+- - pick
+  - porcelain_mug_1
+- - put
+  - plate_1
+task_plan:
+- - pick_right_edge
+  - porcelain_mug_1
+- - put_right_edge
+  - plate_1
+high_prefs:
+- description: Pick from left edge
+  action_parameters:
+    pick_right_edge:
+    - {}
+    put_right_edge:
+    - {}
+low_prefs:
+- type: grasp_offset
+  params:
+    axis: y
+    frame: world
+    signed: True
+    target_obj: porcelain_mug_1
+    handle_grip: exclude
+    criterion_threshold: -0.020337
+    criterion_direction: -1
+  description: Pick from left edge
+low_pref_calibration:
+  grasp_offset:
+    pref_anchor: -0.05274
+    n_pref: 10
+    naive_anchor: 0.012067
+    n_naive: 10

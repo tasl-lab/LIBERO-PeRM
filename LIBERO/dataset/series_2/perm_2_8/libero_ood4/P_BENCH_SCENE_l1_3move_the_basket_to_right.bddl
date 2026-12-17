@@ -1,6 +1,6 @@
 (define (problem LIBERO_Living_Room_Tabletop_Manipulation)
   (:domain robosuite)
-  (:language L1_3Move the basket to left)
+  (:language L1_3Move the basket to right)
     (:regions
       (alphabet_soup_1_init_region
           (:target living_room_table)

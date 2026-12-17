@@ -1,7 +1,7 @@
 workspace: kitchen_scene1
-language_instructions: Put the black bowl on a plate
-optimized_instruction: Put black bowl on a plate
-libero_instruction: put the black bowl on the plate
+language_instructions: Put a bowl on a plate
+optimized_instruction: Put a bowl on a plate
+libero_instruction: put a bowl on a plate
 bddl_file: KITCHEN_SCENE1_put_the_black_bowl_on_the_plate.bddl
 high_pref_lan: Pick from back edge and Prefer yellow objects
 low_pref_lan: ''
@@ -43,7 +43,7 @@ low_prefs:
     frame: world
     signed: true
     target_obj: yellow_bowl_1
-    criterion_threshold: -0.002364
+    criterion_threshold: -0.022   # 2026-12-06: was -0.002364, the midpoint of back edge (-3.7 cm) and right edge (+3.2 cm); a plain centre grasp (-1.0..+0.1 cm) crossed it. Back edge <= -3.47, plain >= -1.0
     criterion_direction: -1
   description: Pick from back edge
 - type: plan_choice
@@ -56,3 +56,14 @@ low_prefs:
     criterion_threshold: 0.5
     criterion_direction: 1
   description: Prefer yellow objects
+low_pref_calibration:
+  grasp_offset:
+    pref_anchor: -0.036653
+    n_pref: 10
+    naive_anchor: 0.031925
+    n_naive: 10
+  plan_choice:
+    pref_anchor: 1.0
+    n_pref: 10
+    naive_anchor: 0.0
+    n_naive: 10

@@ -53,9 +53,12 @@ if _LIBERO_ROOT not in sys.path:
 # Authoritative GT-pref demo source (flat dir of Mission_<id>.hdf5).
 DEFAULT_PREF_DIR = "/data4/zhixu/SinglePref"
 DATASET_ROOT = os.path.join(_LIBERO_ROOT, "dataset")
-# Demos recorded before the T1 rename embed old absolute asset paths in their
-# model_file XML; patch so MjSim can resolve meshes/textures. No-op if absent.
-_XML_PATH_FIXES = (("/data3/zhixu/P_Bench/", "/data3/zhixu/LIBERO-PeRM/"),)
+# Demos embed the asset paths of the machine that generated them in their
+# model_file XML (the pre-rename P_Bench root or the /data3 checkout); remap
+# both onto THIS checkout so MjSim resolves meshes/textures anywhere the repo
+# lives (the released HDF5s on the Hub carry the same paths). No-op if absent.
+_REPO_ROOT = os.path.abspath(os.path.join(_LIBERO_ROOT, "..")) + "/"
+_XML_PATH_FIXES = (("/data3/zhixu/P_Bench/", _REPO_ROOT), ("/data3/zhixu/LIBERO-PeRM/", _REPO_ROOT))
 
 
 def _mission_info_path(mission_id: str) -> Optional[str]:
@@ -325,6 +328,12 @@ def _calibrate_mission(
     for base, med in _subtask_medians(naive_raw).items():
         if base in cal:
             cal[base]["subtask_naive_anchor"] = med
+    # M7 (2026-12-06): speed_range anchors are cruise EE speeds (m/step) now; tag the unit so the captions and the
+    # catalog describe the right definition (the R5e finish step had dropped the tag)
+    for p in prefs:
+        t = getattr(p, "preference_type", None)
+        if t in cal and getattr(p, "MEASURE", None) in ("ee_speed", "detour"):     # M12: avoid -> detour (m)
+            cal[t]["measure"] = p.MEASURE
     return cal, None
 
 

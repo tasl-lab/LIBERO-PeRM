@@ -51,6 +51,7 @@ from MotionGen.heuristic_skill.heuristic import move_to, pick, pick_left_edge, p
     PICK_SCOOP_Z_PREDROP, lay_down, turn_off_stove, fine_tune_pos, reset_pose, _load_grasp_params_for_pick, pick_top_angle
 
 import MotionGen.heuristic_skill.heuristic as heuristic_module
+import MotionGen.heuristic_skill.slot_put as _slot_put_module  # put_place slot_put (opt-in, default off)
 from Preference.low_level.apply_low_pref import (
     enforce_max_acceleration,
     apply_low_prefs_to_plan,
@@ -334,6 +335,31 @@ def execute_plan_with_acc_feedback(env, _plan, task_plan, dataset_id, path_dict,
     return result
 
 
+# ---- judge success after the scene rests: opt-in, OFF by default (2026-12-10) -------------------------------------------
+# Without it a rollout is saved as a success once the goal was true at any step of the plan (_Done latches), even when an
+# object is still moving and the goal is lost a moment later (rest check .local/criteria_audit/final_state_20261210/v4).
+# Switch on: after the plan (and the usual end tail) the robot holds -- zero pose delta, gripper command of the last stored
+# action -- and the sim keeps stepping until every free object (free joint) is slower than SETTLE_LIN_MPS / SETTLE_ANG_RPS
+# for SETTLE_K consecutive steps, at most SETTLE_CAP steps. These steps are stored like any other step; the rollout is a
+# success only if the goal (env done) is true on each of the last SETTLE_K steps.
+# Switch: `settle_before_success: true` in mission_info.yaml (read in main.py) or PERM_SETTLE_BEFORE_SUCCESS=1 for tests.
+# Off: nothing of it runs.
+SETTLE_K = 10            # control steps (0.5 s) at rest, and with the goal true, at the end
+SETTLE_CAP = 60          # hold steps at most (the rest check holds 60)
+SETTLE_LIN_MPS = 0.005   # free-object speed bound, m/s
+SETTLE_ANG_RPS = 0.1     # free-object angular speed bound, rad/s
+_settle_before_success = False
+
+
+def set_settle_before_success(enabled: bool):
+    global _settle_before_success
+    _settle_before_success = bool(enabled)
+
+
+def settle_before_success_enabled() -> bool:
+    return _settle_before_success or os.environ.get("PERM_SETTLE_BEFORE_SUCCESS", "") == "1"
+
+
 def execute_plan(env,_plan:List[Tuple[str,str]],task_plan:TaskPlan, dataset_id,path_dict,high_pref,low_pref2apply,subtask_offset,generate_evaluation_data=False,batch_id=None,damping_level=1,skill_debug=False,n_save_video=None,save_eval_hdf5=False,save_gif=False,acc_max_override=None):
     """Given a taskplan and environment, execute the plan and save video and reward plots."""
     if batch_id is not None:
@@ -365,11 +391,20 @@ def execute_plan(env,_plan:List[Tuple[str,str]],task_plan:TaskPlan, dataset_id,p
     speed_range = None
     _hand_occupied = False
     _picked_target = None
+    _side_picked_target = None          # object grasped by pick_from_side and still in hand (opt-in put fix)
+    _put_hold_grasp_used = False        # ... and whether a put of this episode used it (recorded as a demo attr)
+    _rebend_count = 0                   # opt-in put elbow re-bend (heuristic.put_elbow_rebend_enabled): re-bends for this put
+    _rebend_approaches = 0              # ... re-planned approach steps for this put
+    _rebend_goal = None                 # ... where the current approach step heads
+    _put_elbow_rebend_used = False      # ... and whether any ran this episode (recorded as a demo attr)
+    _drag_release_after_stop_used = False   # opt-in drag release (heuristic.drag_release_after_stop_enabled), recorded as a demo attr
     _acc_max = None
     _move_to_height_offset=None
     _path_height_offset = None
     _pick_horizontal_rot_offset=None
     _pick_with_rotation_angle=None
+    _carry_rotation_angle = None        # rotate-while-carrying: yaw to spread over the move_to after the grasp
+    _carry_rotation_hold_orn = None     # ... and the orientation put must keep through its descent
     _pending_move_to_straight_goal = None
     _prefer_straight_path = False
     _prefer_rotation_while_moving = False
@@ -541,6 +576,19 @@ def execute_plan(env,_plan:List[Tuple[str,str]],task_plan:TaskPlan, dataset_id,p
                   f"#{_pidx % len(_pool)}", flush=True)
         except Exception as e:
             print(f"[paired-init] FAILED on batch {batch_id}: {e}", flush=True)
+    # 2026-12-10: the xml stored as the demo's model_file is taken HERE, after this rollout's reset. env.reset() samples
+    # the layout and writes the fixtures' placement into sim.model.body_pos; the xml taken before the reset (above, kept
+    # as a fallback) holds the fixtures of the PREVIOUS rollout, so every stored model_file was one rollout behind for
+    # cabinets / shelves / stoves (found 2026-12-10 against the stored first camera frame).
+    model_xml = env.sim.model.get_xml ()
+    # 2026-12-10: same for the metadata's start poses. The collector is built before env.reset() (above), so
+    # meta/objects.start held every plan object where the PREVIOUS rollout left it (measured on stored files: equal to
+    # the previous demo's last state, 20-55 cm from this demo's first state for the carried object). Read them again
+    # here; reading body positions does not touch the sim or any RNG.
+    try:
+        _meta_collector._objects_start = _meta_collector._read_object_poses(env)
+    except Exception as _meta_err:
+        logger.warning(f"[meta] start poses not re-read after the reset: {_meta_err}")
     # Stateful low-pref metrics (AccRange running peak, Avoid min-dist) live on
     # instances reused across batch attempts — clear them or episode N>1 rewards
     # and final_raw inherit the previous episode's extremes.
@@ -717,6 +765,13 @@ def execute_plan(env,_plan:List[Tuple[str,str]],task_plan:TaskPlan, dataset_id,p
                 _premove_orn = rotation_premove_orn(env, next_skill, next_target, subtask_offset)
                 if _premove_orn is not None:
                     target_orn = _premove_orn
+            if _carry_rotation_angle is not None and _hand_occupied and str(next_skill).startswith("put"):
+                # "Rotate when moving": turn the carried object by the requested yaw, interpolated
+                # over this transport move (move_to slerps orientation along the path).
+                target_orn = np.array(target_orn, dtype=float)
+                target_orn[2] += _carry_rotation_angle
+                _carry_rotation_hold_orn = target_orn.copy()
+                logger.info(f"[rotation_pref] carry rotation {np.degrees(_carry_rotation_angle):.0f} deg spread over move_to -> {next_skill}")
             if (
                 _prefer_straight_path
                 and _picked_target is not None
@@ -750,6 +805,13 @@ def execute_plan(env,_plan:List[Tuple[str,str]],task_plan:TaskPlan, dataset_id,p
                 step_actions = move_to (env, target_pos=target_xpos, target_orn=target_orn, speed=0.85e-2 * _speed_scale,
                                         gripper_state=gripper_state, offset=_OFFSET, safe_height_offset=effective_move_to_height_offset)
                 _move_to_height_offset=None
+
+        elif skill == "elbow_rebend":   # opt-in put elbow re-bend: only ever queued by the check after the step loop
+            step_actions = heuristic_module.elbow_rebend(env, gripper_state=gripper_state)
+
+        elif skill == "elbow_approach":
+            step_actions, _rebend_goal = heuristic_module.elbow_approach(
+                env, to_sim_env_name(target), held_obj=_picked_target, speed_scale=_speed_scale, gripper_state=gripper_state)
 
         elif skill == "lift_up":
             step_actions = lift_up (env, gripper_state=gripper_state)
@@ -912,6 +974,7 @@ def execute_plan(env,_plan:List[Tuple[str,str]],task_plan:TaskPlan, dataset_id,p
             gripper_state = 1.0  # close after pick
             _hand_occupied = True
             _picked_target = target
+            _side_picked_target = target
 
         elif skill == "pick_handle":
             target= to_sim_env_name (target)
@@ -957,6 +1020,25 @@ def execute_plan(env,_plan:List[Tuple[str,str]],task_plan:TaskPlan, dataset_id,p
             gripper_state = -1.0
             _hand_occupied = False
 
+        # >>> put_place slot_put (opt-in, mission_info `slot_put`, default off; see heuristic_skill/slot_put.py).
+        # Off -> applies() is False for every step and the chain below runs unchanged.
+        elif _slot_put_module.applies(skill, target):
+            target = to_sim_env_name(target)
+            _slot_zpk = None
+            if skill == "put" and len(hdf5_dict["obs"]["ee_pos"]) > 0:
+                _slot_zpk = float(np.max(np.asarray(hdf5_dict["obs"]["ee_pos"])[:, 2]))
+            step_actions, _slot_next, _slot_released = _slot_put_module.plan(env, skill, speed_scale=_speed_scale, z_peak=_slot_zpk)
+            for _slot_s in reversed(_slot_next):
+                step_queue.appendleft((_slot_s, target))
+            if _slot_released:
+                gripper_state = -1.0
+                _hand_occupied = False
+                _picked_target = None
+            else:
+                gripper_state = 1.0
+                _hand_occupied = True
+        # <<< put_place slot_put
+
         elif skill == "put":
             target = to_sim_env_name (target)
             obj_offset = np.zeros(3)
@@ -967,7 +1049,24 @@ def execute_plan(env,_plan:List[Tuple[str,str]],task_plan:TaskPlan, dataset_id,p
             else:
                 skill_offset = [_OFFSET[i] + obj_offset[i] for i in range(3)]
 
-            step_actions = put(env, target_name=target,offset=skill_offset, speed_scale=_speed_scale, held_obj=_picked_target)
+            _put_angle = [np.pi, 0, -np.pi / 2]
+            if _carry_rotation_hold_orn is not None:   # rotate-while-carrying: keep the rotated yaw through the descent
+                _put_angle = [float(x) for x in _carry_rotation_hold_orn]
+            # Opt-in (mission_info `side_put_hold_grasp` / PERM_SIDE_PUT_HOLD_GRASP=1, default off): the put
+            # that follows pick_from_side keeps the grasp orientation inside joint 7's range. Off -> hold_grasp=False,
+            # put() takes its unchanged default path.
+            _hold_grasp = bool(_side_picked_target is not None and _side_picked_target == _picked_target
+                               and heuristic_module.side_put_hold_grasp_enabled())
+            _put_hold_grasp_used = _put_hold_grasp_used or _hold_grasp
+            _side_picked_target = None
+            # >>> put_place put_nudge (opt-in, mission_info `put_nudge`, default off; see heuristic_skill/put_nudge.py).
+            # Off -> nudge() returns skill_offset itself.
+            from MotionGen.heuristic_skill.put_nudge import nudge as _put_nudge
+            skill_offset = _put_nudge(target, skill_offset)
+            # <<< put_place put_nudge
+            step_actions = put(env, target_name=target,offset=skill_offset, speed_scale=_speed_scale, angle=_put_angle, held_obj=_picked_target, hold_grasp=_hold_grasp)
+            _carry_rotation_angle = None
+            _carry_rotation_hold_orn = None
 
             gripper_state = -1.0  # open after put
             _hand_occupied = False
@@ -999,7 +1098,11 @@ def execute_plan(env,_plan:List[Tuple[str,str]],task_plan:TaskPlan, dataset_id,p
 
         elif skill == "pick_from_front":
             target = to_sim_env_name(target)
-            step_actions = pick_from_front(env, target_name=target, offset=_OFFSET, speed_scale=_speed_scale)
+            front_params = (high_pref.action_parameters.get(skill) or [{}])[0]
+            front_speed = float(front_params.get('speed_scale', _speed_scale))
+            if not np.isfinite(front_speed) or front_speed <= 0:
+                raise ValueError('pick_from_front speed_scale must be positive and finite')
+            step_actions = pick_from_front(env, target_name=target, offset=_OFFSET, speed_scale=front_speed)
             gripper_state = 1.0
             _hand_occupied = True
 
@@ -1016,8 +1119,9 @@ def execute_plan(env,_plan:List[Tuple[str,str]],task_plan:TaskPlan, dataset_id,p
                 target_name=target,
                 offset=_OFFSET,
                 speed_scale=_speed_scale,
-                rotate_angle=_pick_with_rotation_angle,
+                rotate_angle=None,   # grasp at the default yaw; the rotation happens while carrying (move_to before put)
             )
+            _carry_rotation_angle = _pick_with_rotation_angle
             _pick_with_rotation_angle = None
             gripper_state = 1.0
             _hand_occupied = True
@@ -1039,6 +1143,7 @@ def execute_plan(env,_plan:List[Tuple[str,str]],task_plan:TaskPlan, dataset_id,p
             direction, distance = get_push_param(high_pref.action_parameters['drag'][_action_cnt.get('drag', 1)-1], env=env)
             target = to_sim_env_name(target)
             step_actions = drag(env, target_name=target, direction=direction, distance=distance, offset=_OFFSET)
+            _drag_release_after_stop_used = _drag_release_after_stop_used or heuristic_module.drag_release_after_stop_enabled()
             gripper_state = -1.0
             _hand_occupied = False
 
@@ -1281,6 +1386,30 @@ def execute_plan(env,_plan:List[Tuple[str,str]],task_plan:TaskPlan, dataset_id,p
         _prev_skill = skill  # 给下个 step 的 height offset 用
         _meta_collector.on_segment(skill, target, len(hdf5_dict["actions"]))
 
+        # Opt-in put elbow re-bend (mission_info `put_elbow_rebend` / PERM_PUT_ELBOW_REBEND=1, default off; see
+        # heuristic.elbow_rebend): a carry into the basket that ends with joint 4 at/past straight gets
+        # elbow_rebend + elbow_approach queued before its put. Off -> nothing below runs, nothing is queued.
+        if heuristic_module.put_elbow_rebend_enabled() and _hand_occupied and step_queue:
+            _q4 = heuristic_module.elbow_state(env)[0]
+            _held = heuristic_module.holding(env, _picked_target)
+            _next_skill, _next_target = step_queue[0]
+            if (skill == "move_to" and _next_skill == "put" and "basket" in str(_next_target)
+                    and _held and _q4 > heuristic_module.REBEND_TRIGGER_Q4):
+                logger.info(f"[put_elbow_rebend] carry ended with joint4 {_q4:.3f}: re-bend before put {_next_target}")
+                _rebend_count, _rebend_approaches, _put_elbow_rebend_used = 1, 0, True
+                step_queue.appendleft(("elbow_approach", _next_target))
+                step_queue.appendleft(("elbow_rebend", _next_target))
+            elif (skill == "elbow_rebend" and _q4 > heuristic_module.REBEND_DONE_Q4
+                    and _rebend_count < heuristic_module.REBEND_MAX):
+                _rebend_count += 1
+                step_queue.appendleft(("elbow_rebend", target))
+            elif skill == "elbow_approach":
+                _rebend_approaches += 1
+                _miss = float(np.linalg.norm(env.sim.data.get_body_xpos("gripper0_eef") - _rebend_goal))
+                logger.info(f"[put_elbow_rebend] approach {_rebend_approaches}: joint4 {_q4:.3f}, {_miss * 100:.1f} cm from goal")
+                if _held and _miss > heuristic_module.REBEND_APPROACH_TOL_M and _rebend_approaches < heuristic_module.REBEND_APPROACH_MAX:
+                    step_queue.appendleft(("elbow_approach", target))
+
     # ====== Debug: 打印 pick 后各物体位置 ======
     gripper_final = env.sim.data.get_body_xpos("gripper0_eef").copy()
     print(f"[Debug] After all steps: gripper={gripper_final}")
@@ -1326,6 +1455,38 @@ def execute_plan(env,_plan:List[Tuple[str,str]],task_plan:TaskPlan, dataset_id,p
             if _post_done_steps >= 2:
                 break
 
+    # Opt-in settle (settle_before_success_enabled, default off): hold until the free objects rest, judge the goal there.
+    _settle_info = None
+    if settle_before_success_enabled():
+        _m = env.sim.model
+        _free_dof = [int(_m.jnt_dofadr[j]) for j in range(_m.njnt) if _m.jnt_type[j] == 0]
+        _hold = [0.0] * 6 + [float(hdf5_dict["actions"][-1][6]) if hdf5_dict["actions"] else -1.0]
+        _settle_start, _rest_run, _goal_run = len(hdf5_dict["actions"]), 0, 0
+        while len(hdf5_dict["actions"]) - _settle_start < SETTLE_CAP and _rest_run < SETTLE_K:
+            raw_obs, reward, done, info = env.step(list(_hold))
+            _qv = env.sim.data.qvel
+            _rest_run = _rest_run + 1 if all(np.linalg.norm(_qv[a:a + 3]) < SETTLE_LIN_MPS and np.linalg.norm(_qv[a + 3:a + 6]) < SETTLE_ANG_RPS
+                                             for a in _free_dof) else 0
+            _goal_run = _goal_run + 1 if done else 0
+            _tail_pref_reward = {}
+            if low_pref2apply is not None:
+                for _pref in low_pref2apply:
+                    _tail_pref_reward[_pref.preference_type] = _pref.get_reward(env)
+            save_as_hdf5(raw_obs=raw_obs, action=list(_hold), done=done, reward=reward,
+                         env=env, hdf5_dict=hdf5_dict, reward_dict=_tail_pref_reward)
+            if _save_all_video or batch_id <= n_save_video:
+                frame = get_img_from_obs(raw_obs, key="agentview_image")
+                eih = get_img_from_obs(raw_obs, key="robot0_eye_in_hand_image")
+                far = get_img_from_obs(raw_obs, key="frontview_closer_image")
+                combined = np.concatenate([cv2.resize(x, (256, 256), interpolation=cv2.INTER_LINEAR) for x in (frame, eih, far)], axis=1)
+                video_writer_s.write(cv2.cvtColor(combined, cv2.COLOR_RGB2BGR))
+                video_writer_f.write(cv2.cvtColor(combined, cv2.COLOR_RGB2BGR))
+        _settle_info = dict(settle_before_success=True, settle_start=_settle_start, settle_steps=len(hdf5_dict["actions"]) - _settle_start,
+                            settle_at_rest=bool(_rest_run >= SETTLE_K), settle_plan_success=bool(_Done))
+        _Done = int(_goal_run >= SETTLE_K)
+        logger.info(f"[settle] {_settle_info} -> success {bool(_Done)}")
+        print(f"  [settle] {_settle_info} -> success {bool(_Done)}")
+
     # ====== 保存 HDF5 数据 ======
     if _Done:
         logger.debug("Episode ended with done=True during execution.")
@@ -1362,6 +1523,16 @@ def execute_plan(env,_plan:List[Tuple[str,str]],task_plan:TaskPlan, dataset_id,p
     ep_data_grp.attrs ["model_file"] = model_xml
     ep_data_grp.attrs ["num_samples"] = len (hdf5_dict ["actions"])
     ep_data_grp.attrs ["init_state"] = hdf5_dict ["states"] [0]
+    ep_data_grp.attrs["generation_success"] = bool(_Done)
+    ep_data_grp.attrs["generation_attempt_id"] = int(batch_id)
+    if _put_hold_grasp_used:   # only written when the opt-in side-grasp put ran: default demos keep their attr set
+        ep_data_grp.attrs["side_put_hold_grasp"] = True
+    if _put_elbow_rebend_used:   # likewise for the opt-in put elbow re-bend
+        ep_data_grp.attrs["put_elbow_rebend"] = True
+    if _drag_release_after_stop_used:   # likewise for the opt-in drag release
+        ep_data_grp.attrs["drag_release_after_stop"] = True
+    for _k, _v in (_settle_info or {}).items():   # likewise for the opt-in settle
+        ep_data_grp.attrs[_k] = _v
 
     # ====== gen-time metadata (T3): per-subtask 边界/language/speed/事件/pref raw ======
     try:

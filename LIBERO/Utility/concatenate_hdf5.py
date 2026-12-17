@@ -100,12 +100,9 @@ def concatenate_hdf5_demos(mission_id, hdf5_folder_path, overwrite_old, tasksuit
 
     fail_case_dir = os.path.join(hdf5_folder_path, "fail_case")
     if os.path.isdir(fail_case_dir):
-        for fname in os.listdir(fail_case_dir):
-            if re.match(r"rollout_\d+\.hdf5$", fname):
-                path = os.path.join(fail_case_dir, fname)
-                os.remove(path)
-                print(f"  - deleted fail_case/{fname}")
+        failures = [f for f in os.listdir(fail_case_dir)
+                    if re.match(r"rollout_\d+\.hdf5$", f)]
+        print(f"[INFO] Retained {len(failures)} failed rollouts in {fail_case_dir}")
 
-    print ("🧹 Cleanup finished! Only merged file remains:")
+    print ("🧹 Successful source rollouts merged; failure evidence retained:")
     print ("🎉 HDF5 concatenation finished successfully! Saved at:", output_path)
-

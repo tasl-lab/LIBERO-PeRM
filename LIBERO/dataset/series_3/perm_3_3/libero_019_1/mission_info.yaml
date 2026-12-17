@@ -1,7 +1,7 @@
 workspace: kitchen_scene1
-language_instructions: Put the black bowl on a plate
-optimized_instruction: Put black bowl on a plate
-libero_instruction: put the black bowl on the plate
+language_instructions: Put a bowl on a plate
+optimized_instruction: Put a bowl on a plate
+libero_instruction: put a bowl on a plate
 bddl_file: KITCHEN_SCENE1_put_the_black_bowl_on_the_plate.bddl
 high_pref_lan: Prefer yellow objects
 low_pref_lan: ''

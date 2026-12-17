@@ -12,10 +12,10 @@ subtask_offset:
   - 0.0
 damping_level: 0
 naive_plan:
-- - pick
+- - pick_right_edge
   - akita_black_bowl_1
-- - put
-  - white_cabinet_1
+- - put_right_edge
+  - white_cabinet_1_cabinet_bottom
 task_plan:
 - - pick_right_edge
   - akita_black_bowl_1
@@ -26,11 +26,12 @@ low_prefs:
 - type: avoid_object
   params:
     target_obj: wine_bottle_1
-    distance: 0.45
+    distance: 0.3   # 2026-12-06: with 0.45 the detour waypoints sat 0.95-1.0 m from the base (reach 0.719 m, elbow at its limit through the put: tilted bowl, flipped wrist)
   description: Keep away from wine bottle
 low_pref_calibration:
   avoid_to_object:
-    pref_anchor: 0.306884
-    n_pref: 10
-    naive_anchor: 0.186322
+    pref_anchor: 0.091607
+    n_pref: 50
+    naive_anchor: 0.01457
     n_naive: 10
+    measure: detour

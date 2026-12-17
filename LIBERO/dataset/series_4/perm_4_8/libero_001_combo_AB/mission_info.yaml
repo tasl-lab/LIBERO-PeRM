@@ -10,6 +10,10 @@ subtask_offset:
   - 0.0
   - 0.0
   - 0.0
+  put_right_edge:white_cabinet_1_cabinet_bottom:   # 2026-12-06: as 4-8_001_combo_B's put -- land the bowl inside the goal window (|x| < 0.04)
+  - - -0.05
+    - 0.0
+    - 0.0
 damping_level: 0
 naive_plan:
 - - pick_left_edge
@@ -36,7 +40,7 @@ low_prefs:
 - type: avoid_object
   params:
     target_obj: wine_bottle_1
-    distance: 0.45
+    distance: 0.3   # 2026-12-06: as 4-8_001_combo_B -- 0.45 put the detour waypoints past the Panda's reach (old AB 16/104)
   description: Keep away from wine bottle
 - type: grasp_offset
   params:
@@ -47,3 +51,15 @@ low_prefs:
     criterion_threshold: -0.008067
     criterion_direction: -1
   description: Pick from left edge
+low_pref_calibration:
+  avoid_to_object:
+    pref_anchor: 0.102499
+    n_pref: 50
+    naive_anchor: 0.004496
+    n_naive: 30
+    measure: detour
+  grasp_offset:
+    pref_anchor: -0.053645
+    n_pref: 10
+    naive_anchor: 0.037512
+    n_naive: 10

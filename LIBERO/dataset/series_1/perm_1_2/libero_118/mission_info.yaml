@@ -28,3 +28,16 @@ low_prefs:
     min_speed: 0.5
     max_speed: 0.5
   description: Slow down
+low_pref_calibration:
+  speed_range:
+    pref_anchor: 0.004669
+    n_pref: 10
+    measure: ee_speed
+    naive_anchor: 0.00951
+    n_naive: 10
+    subtask_pref_anchor:
+    - 0.004685
+    - 0.004669
+    subtask_naive_anchor:
+    - 0.009618
+    - 0.00951

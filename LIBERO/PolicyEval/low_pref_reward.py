@@ -86,6 +86,14 @@ def load_motion_prefs(mission_info_yaml_path: str) -> List[Any]:
                         pass
         else:
             pref_anchor, naive_anchor = cal, None  # legacy: bare float = pref_anchor
+        if (cal is not None and getattr(p, "MEASURE_TAG_REQUIRED", False)
+                and (cal.get("measure") if isinstance(cal, dict) else None) != getattr(p, "MEASURE", None)):
+            # anchors computed with another raw definition (M12, 2026-12-06: avoid_object
+            # became the detour): reading them would put the new raw on the old scale
+            import warnings
+            warnings.warn(f"{mission_info_yaml_path}: {p.preference_type} anchors are not "
+                          f"measure={getattr(p, 'MEASURE', None)!r}; ignored (recalibrate)")
+            pref_anchor = naive_anchor = None
         if pref_anchor is not None:
             try:
                 p.pref_anchor = float(pref_anchor)

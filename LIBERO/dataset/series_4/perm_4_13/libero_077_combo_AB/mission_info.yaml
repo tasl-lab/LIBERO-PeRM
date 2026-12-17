@@ -56,3 +56,14 @@ low_prefs:
     criterion_threshold: 0.5
     criterion_direction: 1
   description: Prefer yellow objects
+low_pref_calibration:
+  grasp_offset:
+    pref_anchor: -0.045303
+    n_pref: 10
+    naive_anchor: -0.005632
+    n_naive: 10
+  plan_choice:
+    pref_anchor: 1.0
+    n_pref: 10
+    naive_anchor: 0.0
+    n_naive: 10

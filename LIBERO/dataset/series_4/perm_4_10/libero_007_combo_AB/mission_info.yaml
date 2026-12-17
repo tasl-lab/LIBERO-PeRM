@@ -1,6 +1,6 @@
 workspace: living_room_scene5
-language_instructions: Put the white mug on the left plate
-optimized_instruction: Put white mug on left plate
+language_instructions: Put a mug on the left plate
+optimized_instruction: Put a mug on left plate
 libero_instruction: put the white mug on the left plate and put the yellow and white mug on the right plate
 bddl_file: LIVING_ROOM_SCENE5_put_the_white_mug_on_the_left_plate_and_put_the_yellow_and_white_mug_on_the_right_plate.bddl
 high_pref_lan: Serve double portion
@@ -41,10 +41,19 @@ low_prefs:
   description: Close to ground when moving
 - type: plan_choice
   params:
-    mode: object
-    pref_objs:
-    - white_yellow_mug_1
-    naive_objs: []
+    mode: delivery
+    pairs: [[porcelain_mug_1, plate_1], [white_yellow_mug_1, plate_2]]
     criterion_threshold: 0.5
     criterion_direction: 1
   description: Serve double portion
+low_pref_calibration:
+  plan_choice:
+    pref_anchor: 1.0
+    n_pref: 10
+    naive_anchor: 0.0
+    n_naive: 10
+  height_offset:
+    pref_anchor: 0.247938
+    n_pref: 10
+    naive_anchor: 0.311946
+    n_naive: 10

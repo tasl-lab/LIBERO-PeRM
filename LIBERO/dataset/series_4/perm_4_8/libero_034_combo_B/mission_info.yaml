@@ -1,0 +1,37 @@
+workspace: kitchen_scene4
+language_instructions: Put the black bowl in the bottom drawer of the cabinet
+optimized_instruction: Put black bowl in bottom drawer
+libero_instruction: put the black bowl in the bottom drawer of the cabinet
+bddl_file: KITCHEN_SCENE4_put_the_black_bowl_in_the_bottom_drawer_of_the_cabinet.bddl
+high_pref_lan: ''
+low_pref_lan: Keep away from wine bottle
+subtask_offset:   # 2026-12-06: a put x -0.05 (the 4-8_001_combo_B fix) was tried and made it worse here (18/147 vs 11/57 without; Sep run 105/520)
+  move_to:_all:
+  - 0.0
+  - 0.0
+  - 0.0
+damping_level: 0
+naive_plan:
+- - pick_left_edge
+  - akita_black_bowl_1
+- - put
+  - white_cabinet_1_cabinet_bottom
+task_plan:
+- - pick_left_edge
+  - akita_black_bowl_1
+- - put
+  - white_cabinet_1_cabinet_bottom
+high_prefs: []
+low_prefs:
+- type: avoid_object
+  params:
+    target_obj: wine_bottle_1
+    distance: 0.3   # 2026-12-06: as 4-8_001 -- with 0.45 the elbow sat at its limit (q4 -0.07, reach 0.719 m) and the detour shrank to ~5 cm
+  description: Keep away from wine bottle
+low_pref_calibration:
+  avoid_to_object:
+    pref_anchor: 0.085301
+    n_pref: 50
+    naive_anchor: 0.002904
+    n_naive: 30
+    measure: detour

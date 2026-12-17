@@ -1,0 +1,126 @@
+# LIBERO-Scale L4 cell: K=3, N=85, 27 missions x 85 = 2295 demos (pref missions + their matched no-pref missions)
+# Rebuilt 2026-12-17 from H_L4_4trial.yaml / runme_gen_finetune_data_H_L4.sh (the original file was lost);
+# strings from PrefScale/tasksuite.yaml (master) and each mission's mission_info.yaml.
+
+pairings:
+  "0-1": ['032', '032_1', '032_2']
+  "1-1": ['004', '004_1', '004_2', '004_nopref', '004_1_nopref', '004_2_nopref']
+  "2-5": ['116', '116_2', '116_3', '116_nopref', '116_2_nopref', '116_3_nopref']
+  "3-2": ['097_1', '097_2', '097_4', '097_1_nopref', '097_2_nopref', '097_4_nopref']
+  "4-3": ['116', '116_2', '116_3', '116_nopref', '116_2_nopref', '116_3_nopref']
+
+tasks:
+  "0-1_032": "Put a sauce in basket"
+  "0-1_032_1": "Put an item in basket"
+  "0-1_032_2": "Put an item in basket"
+  "1-1_004": "Put alphabet soup and cream cheese in basket"
+  "1-1_004_1": "Put alphabet soup and cream cheese in basket"
+  "1-1_004_2": "Put alphabet soup and cream cheese in basket"
+  "1-1_004_nopref": "Put alphabet soup and cream cheese in basket"
+  "1-1_004_1_nopref": "Put alphabet soup and cream cheese in basket"
+  "1-1_004_2_nopref": "Put alphabet soup and cream cheese in basket"
+  "2-5_116": "Put the ketchup in basket"
+  "2-5_116_2": "Put the ketchup in basket"
+  "2-5_116_3": "Put the bbq sauce in basket"
+  "2-5_116_nopref": "Put the ketchup in basket"
+  "2-5_116_2_nopref": "Put the ketchup in basket"
+  "2-5_116_3_nopref": "Put the bbq sauce in basket"
+  "3-2_097_1": "Put a book on top of the shelf"
+  "3-2_097_2": "Put a book on top of the shelf"
+  "3-2_097_4": "Put the alphabet soup in basket"
+  "3-2_097_1_nopref": "Put a book on top of the shelf"
+  "3-2_097_2_nopref": "Put a book on top of the shelf"
+  "3-2_097_4_nopref": "Put the alphabet soup in basket"
+  "4-3_116": "Put the ketchup in basket"
+  "4-3_116_2": "Put the ketchup in basket"
+  "4-3_116_3": "Put the bbq sauce in basket"
+  "4-3_116_nopref": "Put the ketchup in basket"
+  "4-3_116_2_nopref": "Put the ketchup in basket"
+  "4-3_116_3_nopref": "Put the bbq sauce in basket"
+
+preferences:
+  "0-1_032": ""
+  "0-1_032_1": ""
+  "0-1_032_2": ""
+  "1-1_004": "Speed up"
+  "1-1_004_1": "Speed up"
+  "1-1_004_2": "Speed up"
+  "1-1_004_nopref": ""
+  "1-1_004_1_nopref": ""
+  "1-1_004_2_nopref": ""
+  "2-5_116": "Pick from right side"
+  "2-5_116_2": "Pick from right side"
+  "2-5_116_3": "Pick from right side"
+  "2-5_116_nopref": ""
+  "2-5_116_2_nopref": ""
+  "2-5_116_3_nopref": ""
+  "3-2_097_1": "Prefer red objects"
+  "3-2_097_2": "Prefer red objects"
+  "3-2_097_4": "Prefer red objects"
+  "3-2_097_1_nopref": ""
+  "3-2_097_2_nopref": ""
+  "3-2_097_4_nopref": ""
+  "4-3_116": "Pick from right side. Speed up"
+  "4-3_116_2": "Pick from right side. Speed up"
+  "4-3_116_3": "Pick from right side. Speed up"
+  "4-3_116_nopref": ""
+  "4-3_116_2_nopref": ""
+  "4-3_116_3_nopref": ""
+
+n_demos:
+  "0-1_032": 85
+  "0-1_032_1": 85
+  "0-1_032_2": 85
+  "1-1_004": 85
+  "1-1_004_1": 85
+  "1-1_004_2": 85
+  "1-1_004_nopref": 85
+  "1-1_004_1_nopref": 85
+  "1-1_004_2_nopref": 85
+  "2-5_116": 85
+  "2-5_116_2": 85
+  "2-5_116_3": 85
+  "2-5_116_nopref": 85
+  "2-5_116_2_nopref": 85
+  "2-5_116_3_nopref": 85
+  "3-2_097_1": 85
+  "3-2_097_2": 85
+  "3-2_097_4": 85
+  "3-2_097_1_nopref": 85
+  "3-2_097_2_nopref": 85
+  "3-2_097_4_nopref": 85
+  "4-3_116": 85
+  "4-3_116_2": 85
+  "4-3_116_3": 85
+  "4-3_116_nopref": 85
+  "4-3_116_2_nopref": 85
+  "4-3_116_3_nopref": 85
+
+role:
+  "0-1_032": "train_eval"
+  "0-1_032_1": "train_eval"
+  "0-1_032_2": "train_eval"
+  "1-1_004": "train_eval"
+  "1-1_004_1": "train_eval"
+  "1-1_004_2": "train_eval"
+  "1-1_004_nopref": "train_eval"
+  "1-1_004_1_nopref": "train_eval"
+  "1-1_004_2_nopref": "train_eval"
+  "2-5_116": "train_eval"
+  "2-5_116_2": "train_eval"
+  "2-5_116_3": "train_eval"
+  "2-5_116_nopref": "train_eval"
+  "2-5_116_2_nopref": "train_eval"
+  "2-5_116_3_nopref": "train_eval"
+  "3-2_097_1": "train_eval"
+  "3-2_097_2": "train_eval"
+  "3-2_097_4": "train_eval"
+  "3-2_097_1_nopref": "train_eval"
+  "3-2_097_2_nopref": "train_eval"
+  "3-2_097_4_nopref": "train_eval"
+  "4-3_116": "train_eval"
+  "4-3_116_2": "train_eval"
+  "4-3_116_3": "train_eval"
+  "4-3_116_nopref": "train_eval"
+  "4-3_116_2_nopref": "train_eval"
+  "4-3_116_3_nopref": "train_eval"

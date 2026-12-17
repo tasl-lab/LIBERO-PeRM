@@ -6,6 +6,8 @@ bddl_file: KITCHEN_SCENE4_put_the_black_bowl_in_the_bottom_drawer_of_the_cabinet
 high_pref_lan: Pick from left edge #left right is from the perspective of the robot
 low_pref_lan: ''
 subtask_offset:
+  put_right_edge:white_cabinet_1_cabinet_bottom: [[0.0, 0.025, 0.0]]  # put_place fix 2026-12-10 (was null)
+  pick_right_edge:akita_black_bowl_1: [[0.0, 0.0, 0.02]]  # put_place fix 2026-12-10 (was null)
   move_to:_all: [0.0, 0.0, 0.0]
 damping_level: 0
 naive_plan:

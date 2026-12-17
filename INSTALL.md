@@ -38,7 +38,7 @@ pip install gitpython
 ### MuJoCo
 
 ```bash
-pip install mujoco==3.3.1
+pip install mujoco==3.4.0   # the released dataset was generated with mujoco 3.4.0 + robosuite 1.4.0; its saved model_file XML loads in 3.4.0 but not in 3.3.1
 ```
 
 ### Robosuite (robot simulation framework)

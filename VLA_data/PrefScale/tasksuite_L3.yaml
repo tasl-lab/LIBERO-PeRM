@@ -4,9 +4,9 @@
 pairings:
   "0-1": ['032', '032_1', '032_2', '032_3', '032_4']        # no-pref baseline
   "1-1": ['004', '004_1', '004_2', '004_3', '004_4']        # motion (Speed up)
-  "2-5": ['116', '116_1', '116_2', '116_3', '116_4']        # skill (Pick from left side)
+  "2-5": ['116', '116_1', '116_2', '116_3', '116_4']        # skill (Pick from right side)
   "3-2": ['097_1', '097_2', '097_3', '097_4', '097_5']      # profile (Prefer red objects)
-  "4-3": ['116', '116_1', '116_2', '116_3', '116_4']        # multi (Pick from left side + Speed up)
+  "4-3": ['116', '116_1', '116_2', '116_3', '116_4']        # multi (Pick from right side + Speed up)
 
 tasks:
   "0-1_032": "Put a sauce in basket"
@@ -46,21 +46,21 @@ preferences:
   "1-1_004_2": "Speed up"
   "1-1_004_3": "Speed up"
   "1-1_004_4": "Speed up"
-  "2-5_116": "Pick from left side"
-  "2-5_116_1": "Pick from left side"
-  "2-5_116_2": "Pick from left side"
-  "2-5_116_3": "Pick from left side"
-  "2-5_116_4": "Pick from left side"
+  "2-5_116": "Pick from right side"
+  "2-5_116_1": "Pick from right side"
+  "2-5_116_2": "Pick from right side"
+  "2-5_116_3": "Pick from right side"
+  "2-5_116_4": "Pick from right side"
   "3-2_097_1": "Prefer red objects"
   "3-2_097_2": "Prefer red objects"
   "3-2_097_3": "Prefer red objects"
   "3-2_097_4": "Prefer red objects"
   "3-2_097_5": "Prefer red objects"
-  "4-3_116": "Pick from left side. Speed up"
-  "4-3_116_1": "Pick from left side. Speed up"
-  "4-3_116_2": "Pick from left side. Speed up"
-  "4-3_116_3": "Pick from left side. Speed up"
-  "4-3_116_4": "Pick from left side. Speed up"
+  "4-3_116": "Pick from right side. Speed up"
+  "4-3_116_1": "Pick from right side. Speed up"
+  "4-3_116_2": "Pick from right side. Speed up"
+  "4-3_116_3": "Pick from right side. Speed up"
+  "4-3_116_4": "Pick from right side. Speed up"
 
 n_demos:
   "0-1_032": 90

@@ -3,10 +3,17 @@
 
 Auto-invoked at end of run_client.sh. Computes per-mission:
   SR  (from rollout_summary.yaml)
-  raw SA (success-only):
-    series 1 → segmented low-pref metric quantity vs demo anchor
-    series 2 → profile_pref_reward.task_plan_progress.satisfaction (placeholder)
-    series 3 → profile_pref_reward.task_plan_progress.satisfaction (real profile pref)
+  raw SA (success-only), every series:
+    each preference metric of the mission (low_pref_reward / skill_pref_reward /
+    profile_pref_reward; task_plan_compliance excluded) is mapped with the
+    mission's own anchors to the four-level label d in {0, 1/4, 3/4, 1}
+    (BaseMotionPreference.mapped_satisfaction: >=95 -> 1, >=70 -> 3/4,
+    >=40 -> 1/4, else 0); an episode's SA is the product over its preferences
+    (A+B tasks: d_A * d_B), x100; raw SA = mean over successful episodes.
+    An episode whose preference could not be scored is left out and counted
+    in `note`. Fallback for rollouts without pref metrics (base condition,
+    older summaries): series 1 -> segmented low-pref quantity vs demo anchor;
+    other series -> profile_pref_reward.task_plan_compliance.satisfaction.
 
 Per-series + grand-total:
   SR mean, raw SA mean (missing missions skipped), final SA = SR × raw_SA.
@@ -205,6 +212,26 @@ def _series_dir_for(mid: str) -> Path | None:
     return None
 
 
+PLAN_KEYS = ("task_plan_compliance", "task_plan_progress")
+
+
+def episode_sa(e: Dict) -> Tuple[float | None, List[str], List[str]]:
+    """(SA x100 or None, preference names, preferences that could not be scored) of one episode."""
+    vals, prefs, missing = [], [], []
+    for bk in ("low_pref_reward", "skill_pref_reward", "profile_pref_reward"):
+        for k, v in (e.get(bk) or {}).items():
+            if k in PLAN_KEYS or not isinstance(v, dict):
+                continue
+            prefs.append(k)
+            if v.get("mapped") is None:
+                missing.append(k)
+            else:
+                vals.append(float(v["mapped"]))
+    if missing or not vals:
+        return None, prefs, missing
+    return float(np.prod(vals)) * 100.0, prefs, missing
+
+
 def per_mission_row(mdir: Path) -> Dict | None:
     sf = mdir / "rollout_summary.yaml"
     if not sf.exists():
@@ -221,7 +248,25 @@ def per_mission_row(mdir: Path) -> Dict | None:
     metric_used = ""
     note = ""
 
-    if series == "1":
+    scored, unscored, names = [], 0, set()
+    for e in eps:
+        if not e.get("success"):
+            continue
+        v, prefs, missing = episode_sa(e)
+        names |= set(prefs)
+        if missing:
+            unscored += 1
+        elif v is not None:
+            scored.append(v)
+    if names:
+        metric_used = "+".join(sorted(names)) + " (4-level, product)"
+        if scored:
+            raw_sa = float(np.mean(scored))
+        if unscored:
+            note = f"{unscored} succ ep with an unscored pref left out"
+        elif not scored:
+            note = "no succ ep"
+    elif series == "1":
         sd = _series_dir_for(mid)
         metric = load_low_pref_type(sd / "mission_info.yaml") if sd else None
         if metric is None:

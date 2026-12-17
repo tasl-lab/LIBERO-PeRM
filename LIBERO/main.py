@@ -194,6 +194,38 @@ if __name__ == '__main__':
         damping_level = mission_info.get("damping_level", 0)  # forced to 0 (LIBERO-aligned, no tail decel stutter)
         damping_level = 0  # global override 2026-04-23
         skill_debug = mission_info.get("skill_debug", False)
+        # Opt-in side-grasp put fix (default off, see heuristic.put hold_grasp): `side_put_hold_grasp: true`
+        from MotionGen.heuristic_skill.heuristic import set_side_put_hold_grasp, set_put_elbow_rebend, set_side_pick_late_close, set_drag_release_after_stop
+        set_side_put_hold_grasp(bool(mission_info.get("side_put_hold_grasp", False)))
+        set_side_pick_late_close(bool(mission_info.get("side_pick_late_close", False)))
+        # Opt-in drag release after the pull stops (default off, see heuristic.drag): `drag_release_after_stop: true`
+        set_drag_release_after_stop(bool(mission_info.get("drag_release_after_stop", False)))
+        # Opt-in side grasp off joint 7's limit (default off, see heuristic.set_side_pick_turn): `side_pick_turn_deg`,
+        # `side_pick_grasp_pose: {local_offset, local_euler}`, `carry_ease_out: true`
+        from MotionGen.heuristic_skill.heuristic import set_side_pick_turn, set_side_pick_grasp_pose, set_carry_ease_out
+        set_side_pick_turn(mission_info.get("side_pick_turn_deg", 0))
+        set_side_pick_grasp_pose(mission_info.get("side_pick_grasp_pose"))
+        set_carry_ease_out(bool(mission_info.get("carry_ease_out", False)))
+        # Opt-in elbow re-bend before a basket put (default off, see heuristic.elbow_rebend): `put_elbow_rebend: true`
+        set_put_elbow_rebend(bool(mission_info.get("put_elbow_rebend", False)))
+        # Opt-in: judge success after the objects rest (default off, see motion_gen.set_settle_before_success): `settle_before_success: true`
+        from MotionGen.motion_gen import set_settle_before_success
+        set_settle_before_success(bool(mission_info.get("settle_before_success", False)))
+        # >>> put_place: opt-in slot put (default off, see MotionGen/heuristic_skill/slot_put.py): `slot_put: {...}`
+        from MotionGen.heuristic_skill.slot_put import set_slot_put
+        set_slot_put(mission_info.get("slot_put"))
+        # opt-in pick roll (default off, see MotionGen/heuristic_skill/pick_roll.py): `pick_roll: {obj: {deg, away_from}}`
+        from MotionGen.heuristic_skill.pick_roll import set_pick_roll
+        set_pick_roll(mission_info.get("pick_roll"))
+        # opt-in put nudge (default off, see MotionGen/heuristic_skill/put_nudge.py): `put_nudge: {dest: [dx, dy, dz]}`
+        from MotionGen.heuristic_skill.put_nudge import set_put_nudge
+        set_put_nudge(mission_info.get("put_nudge"))
+        # <<< put_place
+        # Opt-in direction-aware acc ramp (default off, see apply_low_pref.ramp_limit_actions_turns): `acc_ramp_turns: true`;
+        # optional per-mission ramp limit `acc_ramp_limit_m` (m/step^2, default ACC_RAMP_LIMIT_M)
+        from Preference.low_level.apply_low_pref import set_acc_ramp_turns, set_acc_ramp_limit_m
+        set_acc_ramp_turns(bool(mission_info.get("acc_ramp_turns", False)))
+        set_acc_ramp_limit_m(mission_info.get("acc_ramp_limit_m"))
 
         check_init_layout = flags.check_init_layout
         if check_init_layout is None:

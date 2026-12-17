@@ -6,6 +6,7 @@ bddl_file: put_the_bowl_on_the_plate.bddl
 high_pref_lan: ''
 low_pref_lan: Close to ground when moving
 subtask_offset:
+  move_to_height:akita_black_bowl_1: 0.04   # 2026-12-06 D1: empty-hand approach 4 cm higher (-0.08 net) so the open fingers clear the bowl rim; carry stays -0.12
   move_to:_all:
   - 0.0
   - 0.0
@@ -27,3 +28,9 @@ low_prefs:
   params:
     height_offset: -0.12
   description: Close to ground when moving
+low_pref_calibration:
+  height_offset:
+    pref_anchor: 0.105631
+    n_pref: 10
+    naive_anchor: 0.225647
+    n_naive: 10

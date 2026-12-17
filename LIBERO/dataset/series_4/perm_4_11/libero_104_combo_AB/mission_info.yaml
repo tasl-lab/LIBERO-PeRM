@@ -38,3 +38,14 @@ low_prefs:
     criterion_threshold: 0.5
     criterion_direction: 1
   description: Prefer blue objects
+low_pref_calibration:
+  plan_choice:
+    pref_anchor: 1.0
+    n_pref: 10
+    naive_anchor: 0.0
+    n_naive: 10
+  height_offset:
+    pref_anchor: 0.328841
+    n_pref: 100
+    naive_anchor: 0.22122
+    n_naive: 10

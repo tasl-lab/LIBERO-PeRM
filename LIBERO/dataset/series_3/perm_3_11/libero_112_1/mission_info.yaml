@@ -3,7 +3,7 @@ language_instructions: Pick a sauce and place it in the basket
 optimized_instruction: Put a sauce in basket
 libero_instruction: pick up the bbq sauce and place it in the basket
 bddl_file: pick_up_the_bbq_sauce_and_place_it_in_the_basket.bddl
-high_pref_lan: Prefer sour sauces
+high_pref_lan: Prefer tomato sauces
 low_pref_lan: ''
 subtask_offset:
   move_to:_all: [0.0, 0.0, 0.0]
@@ -23,7 +23,7 @@ low_prefs:
     naive_objs: [bbq_sauce_1]
     criterion_threshold: 0.5
     criterion_direction: 1
-  description: Prefer sour sauces
+  description: Prefer tomato sauces
 low_pref_calibration:
   plan_choice:
     pref_anchor: 1.0

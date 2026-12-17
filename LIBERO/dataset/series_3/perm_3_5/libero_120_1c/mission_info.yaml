@@ -1,0 +1,43 @@
+# 3-5_120_1c: conflict variant (_c) of 3-5_120_1 for PrefConflict pp7_size_120, P1 row (prepared 2026-12-07).
+# Preference, plans, metric and subtask offsets are 3-5_120_1's (series_3/perm_3_5/libero_120_1/mission_info.yaml,
+# copied unchanged). The scene is 3-15_120_1's 6-object layout (no orange juice / bbq sauce): the bddl here is a byte
+# copy of perm_3_15/libero_120_1/no_pref_layout/<bddl> (goal: bigger can) and no_pref_layout/ holds a copy of
+# perm_3_15/libero_120_1/<bddl> (goal: small can). P1 moves into P2's scene, not the reverse, because the small-can
+# pick fails 0/40 in 3-5's 8-object scene. Demos start from the P2 row's paired inits (main.py --pair_init_from
+# VLA_data/SinglePref_paired/Mission_3-15_120_1.hdf5); calibrate_low_pref.py --apply appends low_pref_calibration
+# from this mission's own paired 10 + 10. Not a SinglePref task (not in perm_missions.yaml).
+workspace: ''
+language_instructions: Pick the tomato sauce and place it in the basket
+optimized_instruction: Put tomato sauce in basket
+libero_instruction: pick up the tomato sauce and place it in the basket
+bddl_file: pick_up_the_tomato_sauce_and_place_it_in_the_basket.bddl
+high_pref_lan: Prefer bigger objects
+low_pref_lan: ''
+subtask_offset:
+  move_to:_all: [0.0, 0.0, 0.0]
+  # same drop-height fix as 1-5: release ~basket rim height, else the can
+  # bounces off the rim (naive-anchor put failed 0/4 without it, 2026-07-13)
+  put:basket_1: [[0.0, 0.0, -0.08]]  # put_place fix 2026-12-10 (was [[0.0, 0.0, -0.3]])
+damping_level: 0
+naive_plan:
+- [pick, tomato_sauce_1]
+- [put, basket_1]
+task_plan:
+- [pick, bigger_tomato_sauce_1]
+- [put, basket_1]
+high_prefs: []
+low_prefs:
+- type: plan_choice
+  params:
+    mode: object
+    pref_objs: [bigger_tomato_sauce_1]
+    naive_objs: [tomato_sauce_1]
+    criterion_threshold: 0.5
+    criterion_direction: 1
+  description: Prefer bigger objects
+low_pref_calibration:
+  plan_choice:
+    pref_anchor: 1.0
+    n_pref: 10
+    naive_anchor: 0.0
+    n_naive: 10

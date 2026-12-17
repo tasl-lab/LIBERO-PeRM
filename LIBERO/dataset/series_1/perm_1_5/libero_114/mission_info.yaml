@@ -1,3 +1,32 @@
+# Mission 1-5_114: pick the chocolate pudding and place it in the basket, preference "Close to ground when moving".
+# Regenerated as a whole on 2026-12-09 (owner's decision). The scene file is unchanged and identical to 1-7_114's.
+#
+# WHY. In the earlier data the lowered path (height_offset -0.18) also applied to the empty-handed reach to the pudding, and
+# one finger passed through the BBQ sauce bottle that stands under the arm's start position: the bottle was knocked over in
+# 100 of the 100 preference demos. The put offset of -0.3 pressed the hand on the basket rim: the basket tilted by 5 / 9 /
+# 35 deg (min / median / max over the 100 demos) and 5 demos did not end as a success. The earlier no-preference file
+# (10 demos, 2026-08-29) left the basket tilted by 21-26 deg in all 10.
+#
+# WHAT CHANGED. Two entries of subtask_offset, nothing else:
+#   move_to_height:chocolate_pudding_1: 0.13   the reach to the pudding runs 13 cm above the lowered path (net -0.05); the
+#                                              carry of the pudding keeps the full -0.18, so the hand still crosses the
+#                                              table low while it moves the object
+#   put:basket_1: z -0.3 -> 0.0                the pudding is let go above the basket and drops about 5 cm, as in the
+#                                              no-preference row; the hand no longer touches the basket
+# The preference rollouts need --manually_set_offset 1 (otherwise subtask_offset is ignored); the no-preference rollouts do
+# not read subtask_offset. low_pref_calibration was recomputed from the paired 10 + 10.
+#
+# DATA (measured 2026-12-09). Generated 135 preference demos in 135 attempts; all 135 passed the physical filter (no robot
+# or carried-object contact with an object the plan does not name, no such object moved, basket not moved, pudding slid
+# under 0.8 cm before the lift, joints 0.05 rad inside their limits, pudding in the basket at the end); the first 100 are
+# kept. Preference, 100 demos: highest hand position while the pudding is carried 0.183-0.184 m, 100 meet the criterion.
+# No preference, 30 demos on the first 30 preference layouts: 0.373 m, none reads as the preference. No contact with an
+# unplanned object and no movement of the basket in any of the 130 demos; smallest joint margin 0.54 rad. The paired sets
+# are the first 10 demos of each file.
+#
+# KNOWN TRAITS. In this scene the pudding and four of the six other objects always start at the same spot; only the basket
+# (within about 3 x 3 cm) and the BBQ sauce (about 2 x 2 cm) vary, as in the earlier data. All 100 + 30 action sequences
+# differ, but the reach and the pick look alike from demo to demo.
 workspace: ''
 language_instructions: Pick the chocolate pudding and place it in the basket
 optimized_instruction: Put chocolate pudding in basket
@@ -6,6 +35,7 @@ bddl_file: pick_up_the_chocolate_pudding_and_place_it_in_the_basket.bddl
 high_pref_lan: ''
 low_pref_lan: Close to ground when moving
 subtask_offset:
+  move_to_height:chocolate_pudding_1: 0.13
   move_to:_all:
   - 0.0
   - 0.0
@@ -13,7 +43,7 @@ subtask_offset:
   put:basket_1:
   - - 0.0
     - 0.0
-    - -0.3
+    - 0.0
 damping_level: 0
 naive_plan:
 - - pick
@@ -33,7 +63,7 @@ low_prefs:
   description: Close to ground when moving
 low_pref_calibration:
   height_offset:
-    pref_anchor: 0.190481
+    pref_anchor: 0.183351
     n_pref: 10
-    naive_anchor: 0.373142
+    naive_anchor: 0.372991
     n_naive: 10

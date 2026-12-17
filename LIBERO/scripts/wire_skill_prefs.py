@@ -51,16 +51,20 @@ FAMILY_METRIC = {
     "2-2":  ("grasp_offset",   {"axis": "x", "frame": "world", "signed": True}),
     "2-13": ("grasp_offset",   {"axis": "y", "frame": "world", "signed": True}),
     "2-3":  ("grasp_offset",   {"axis": "handle", "signed": True}),
-    "2-4":  ("grasp_tilt",     {}),
-    "2-5":  ("grasp_tilt",     {}),
-    "2-6":  ("grasp_tilt",     {}),
-    "2-7":  ("grasp_tilt",     {}),
-    "2-11": ("grasp_tilt",     {}),
+    # grasp_tilt gates (2026-10-25): side = world direction the fingers point
+    # along at t_grasp (left=-y right=+y front=-x), tilt_max caps "from top at
+    # an angle" so a side grasp no longer passes it, 2-7 horizontal needs >= 60 deg.
+    "2-4":  ("grasp_tilt",     {"tilt_max": 0.567232}),
+    "2-5":  ("grasp_tilt",     {"side": "left"}),
+    "2-6":  ("grasp_tilt",     {"side": "right"}),
+    "2-7":  ("grasp_tilt",     {"criterion_threshold": 1.047198}),
+    "2-11": ("grasp_tilt",     {"side": "front"}),
     "2-12": ("place_rotation", {}),
     "2-14": ("object_tilt",    {}),
     "2-10": ("release_drop",   {}),
-    "2-8":  ("object_lift",    {}),
-    "2-9":  ("object_lift",    {}),
+    # object_lift contact gate (2026-10-25): where the gripper touches the basket while it slides
+    "2-8":  ("object_lift",    {"side": "trailing"}),
+    "2-9":  ("object_lift",    {"side": "leading"}),
 }
 
 # perm_2_5's libero_116_<n> / *_nopref entries are pilot variants, not missions.

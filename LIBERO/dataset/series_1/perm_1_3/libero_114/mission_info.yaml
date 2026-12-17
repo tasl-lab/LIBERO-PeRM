@@ -31,3 +31,13 @@ low_prefs:
   params:
     max_acc: 0.03
   description: Avoid sudden acceleration
+low_pref_calibration:
+  acc_range:
+    pref_anchor: 0.001723
+    n_pref: 10
+    naive_anchor: 0.00307
+    n_naive: 10
+# put_place fix (2026-12-10, regen_pp.sh; recipe of .local/demo_fix_20261210/probes/put_place/pp_recipes_20261210.json)
+settle_before_success: true
+put_nudge:
+  basket_1: [0.0, 0.0, -0.03]

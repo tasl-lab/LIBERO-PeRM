@@ -27,3 +27,9 @@ low_prefs:
   params:
     height_offset: 0.1
   description: Move higher
+low_pref_calibration:
+  height_offset:
+    pref_anchor: 0.390263
+    n_pref: 10
+    naive_anchor: 0.291055
+    n_naive: 10

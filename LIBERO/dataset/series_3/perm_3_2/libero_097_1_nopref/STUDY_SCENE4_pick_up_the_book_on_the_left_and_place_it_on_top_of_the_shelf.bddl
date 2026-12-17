@@ -93,7 +93,7 @@
   )
 
   (:goal
-    (And (On yellow_book_1 wooden_two_layer_shelf_1_top_side))
+    (And (On yellow_book_2 wooden_two_layer_shelf_1_top_side))
   )
 
 )

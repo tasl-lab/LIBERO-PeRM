@@ -39,12 +39,12 @@ low_prefs:
     frame: world
     signed: True
     target_obj: akita_black_bowl_1
-    criterion_threshold: -0.010192
+    criterion_threshold: -0.010847
     criterion_direction: 1
   description: Pick from right edge
 low_pref_calibration:
   grasp_offset:
     pref_anchor: 0.035487
     n_pref: 10
-    naive_anchor: -0.05587
+    naive_anchor: -0.057182
     n_naive: 10

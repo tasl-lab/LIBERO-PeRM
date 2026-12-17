@@ -1,6 +1,6 @@
 (define (problem LIBERO_Kitchen_Tabletop_Manipulation)
   (:domain robosuite)
-  (:language put the wine bottle in the bottom drawer of the cabinet)
+  (:language put the wine bottle in a drawer of the cabinet)
     (:regions
       (white_cabinet_init_region
           (:target kitchen_table)

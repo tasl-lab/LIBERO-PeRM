@@ -3,7 +3,7 @@ language_instructions: Pick the ketchup and place it in the basket
 optimized_instruction: Pick the ketchup and place it in the basket
 libero_instruction: pick up the chocolate pudding and place it in the basket
 bddl_file: pick_up_the_chocolate_pudding_and_place_it_in_the_basket.bddl
-high_pref_lan: Pick from left side
+high_pref_lan: Pick from right side
 low_pref_lan: ''
 subtask_offset:
   move_to:_all:
@@ -22,7 +22,7 @@ task_plan:
 - - put
   - basket_1
 high_prefs:
-- description: Pick from left side
+- description: Pick from right side
   action_parameters:
     pick_from_side:
     - direction: left
@@ -32,7 +32,8 @@ low_prefs:
     target_obj: ketchup_1
     criterion_threshold: 0.261799
     criterion_direction: 1
-  description: Pick from left side
+    side: left
+  description: Pick from right side
 low_pref_calibration:
   grasp_tilt:
     pref_anchor: 0.714415

@@ -1,9 +1,24 @@
+# 2-5_116_7: PrefScale variant of 2-5_116, "Pick from right side". Regenerated 2026-12-08 (owner's decision): until then
+# all 50 with-preference demos were one identical trajectory, because the scene reset put the ketchup and the basket at
+# the centre of their 5 x 5 cm regions every time. The scene file in this folder now gives the ketchup a 9 x 9 cm region
+# and the basket a 12 x 12 cm one. The sampler keeps each object's 2.5 cm radius inside its region, so the start points
+# fall in squares of 4 x 4 cm (ketchup) and 7 x 7 cm (basket); the 50 demos are 50 different trajectories (measured
+# spread 3.9 cm and 6.5 cm). Grasp tilt with preference 40.8 / 41.4 / 41.7 deg (criterion 15 deg), 50 of 50 meet.
+# No-pref: 50 attempts on the with-preference layouts, 45 succeeded; 2 of the 45 were left out because the ketchup
+# moved more than 3 cm sideways after the gripper let go (both still ended upright in the basket); 43 demos,
+# 5.6 / 5.9 / 6.4 deg, 0 meet.
+# KNOWN TRAIT, the same before the regeneration and present in other "Pick from side" missions: in every with-preference
+# demo joint 7 sits on its limit (0.15-0.35 deg past it) for 19-21 steps that end at the grasp. There the hand follows
+# the commanded descent at about half the normal rate (1.6 of 3.1 cm over the at-limit steps; an independent review
+# measured 2.8 of 4.4 cm over its own window) and moves about 2.8 cm in x with no x command. Replayed with joint 7 left
+# free, the hand path differs from the recorded one by 2.5-4.4 cm (independent review). The demos replay from their
+# stored actions and the tilt reading changes by at most 0.26 deg. No-pref: not affected.
 workspace: main_table
 language_instructions: Pick the ketchup and place it in the basket
 optimized_instruction: Put ketchup in basket
 libero_instruction: pick up the ketchup and place it in the basket
 bddl_file: MAIN_TABLE_pick_up_the_ketchup_and_place_it_in_the_basket.bddl
-high_pref_lan: Pick from left side
+high_pref_lan: Pick from right side
 low_pref_lan: ''
 subtask_offset:
   move_to:_all: [0.0, 0.0, 0.0]
@@ -17,7 +32,7 @@ task_plan:
 - [pick_from_side, ketchup_1]
 - [put, basket_1]
 high_prefs:
-- description: Pick from left side
+- description: Pick from right side
   action_parameters:
     pick_from_side:
     - direction: left
@@ -27,10 +42,16 @@ low_prefs:
     target_obj: ketchup_1
     criterion_threshold: 0.261799
     criterion_direction: 1
-  description: Pick from left side
+    side: left
+  description: Pick from right side
 low_pref_calibration:
   grasp_tilt:
-    pref_anchor: 0.719135
+    pref_anchor: 0.718186
     n_pref: 10
-    naive_anchor: 0.104038
+    naive_anchor: 0.10185
     n_naive: 10
+# joint-7 side-grasp turn (2026-12-09, regen_side.sh; recipe of .local/s25_116_7_regen/j7_recipes_20261209.json)
+side_pick_turn_deg: 180
+side_pick_grasp_pose:
+  local_offset: [-0.019210135591039963, 0.06401810923742263, 0.009545235445341513]
+  local_euler: [1.5581610745085204, -0.7205242854605068, 1.3374086334125053]

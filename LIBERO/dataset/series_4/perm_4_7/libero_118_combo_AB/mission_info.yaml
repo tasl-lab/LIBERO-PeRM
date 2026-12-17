@@ -25,16 +25,35 @@ high_prefs:
 - description: Pick from front
   action_parameters:
     pick_from_front:
-    - {}
+    - speed_scale: 1.0
 low_prefs:
 - type: speed_range
   params:
-    min_speed: 0.5
-    max_speed: 0.5
+    min_speed: 0.33
+    max_speed: 0.33
   description: Slow down
 - type: grasp_tilt
   params:
     target_obj: orange_juice_1
     criterion_threshold: 0.261799
     criterion_direction: 1
+    side: front
   description: Pick from front
+low_pref_calibration:
+  grasp_tilt:
+    pref_anchor: 0.644109
+    n_pref: 10
+    naive_anchor: 0.128256
+    n_naive: 10
+  speed_range:
+    pref_anchor: 0.004669
+    n_pref: 10
+    measure: ee_speed
+    naive_anchor: 0.00951
+    n_naive: 10
+    subtask_pref_anchor:
+    - 0.004685
+    - 0.004669
+    subtask_naive_anchor:
+    - 0.009618
+    - 0.00951

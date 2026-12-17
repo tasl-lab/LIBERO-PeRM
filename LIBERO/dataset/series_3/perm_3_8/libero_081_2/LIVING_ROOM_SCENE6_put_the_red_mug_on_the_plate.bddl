@@ -1,6 +1,6 @@
 (define (problem LIBERO_Living_Room_Tabletop_Manipulation)
   (:domain robosuite)
-  (:language put the red mug on the plate)
+  (:language put a mug on a plate)
     (:regions
       (plate_left_region
           (:target living_room_table)

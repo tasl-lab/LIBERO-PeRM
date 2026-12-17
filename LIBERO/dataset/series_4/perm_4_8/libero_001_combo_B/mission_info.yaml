@@ -1,0 +1,45 @@
+workspace: kitchen_scene4
+language_instructions: Put the black bowl in the bottom drawer of the cabinet and close it
+optimized_instruction: Put black bowl in bottom drawer and close it
+libero_instruction: put the black bowl in the bottom drawer of the cabinet and close it
+bddl_file: KITCHEN_SCENE4_put_the_black_bowl_in_the_bottom_drawer_of_the_cabinet_and_close_it.bddl
+high_pref_lan: ''
+low_pref_lan: Keep away from wine bottle
+subtask_offset:
+  move_to:_all:
+  - 0.0
+  - 0.0
+  - 0.0
+  put:white_cabinet_1_cabinet_bottom:   # 2026-12-06: the carry detour still stretches the arm; land the bowl inside the goal window (|x| < 0.04)
+  - - -0.05
+    - 0.0
+    - 0.0
+damping_level: 0
+naive_plan:
+- - pick_left_edge
+  - akita_black_bowl_1
+- - put
+  - white_cabinet_1_cabinet_bottom
+- - close_drawer
+  - white_cabinet_1_cabinet_bottom
+task_plan:
+- - pick_left_edge
+  - akita_black_bowl_1
+- - put
+  - white_cabinet_1_cabinet_bottom
+- - close_drawer
+  - white_cabinet_1_cabinet_bottom
+high_prefs: []
+low_prefs:
+- type: avoid_object
+  params:
+    target_obj: wine_bottle_1
+    distance: 0.3   # 2026-12-06: 0.45 put the detour waypoints 0.76-0.99 m from the base, past the Panda's reach (elbow at its limit, 3/41)
+  description: Keep away from wine bottle
+low_pref_calibration:
+  avoid_to_object:
+    pref_anchor: 0.102499
+    n_pref: 50
+    naive_anchor: 0.004496
+    n_naive: 30
+    measure: detour

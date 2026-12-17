@@ -22,6 +22,8 @@ def block(params: dict, desc: str) -> str:
             lines.append(f"    {k}: [{', '.join(params[k])}]")
     if params.get("carried"):
         lines.append(f"    carried: {params['carried']}")
+    if params.get("pairs"):
+        lines.append("    pairs: [" + ", ".join("[" + ", ".join(p) + "]" for p in params["pairs"]) + "]")
     lines += ["    criterion_threshold: 0.5", "    criterion_direction: 1", f"  description: {desc}"]
     return "\n".join(lines) + "\n"
 

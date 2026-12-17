@@ -6,7 +6,7 @@
 suite: pref-compose
 
 settings:
-  "4-3": {name: "speed + left side", type: "M+S", layouts: ["116", "112"]}
+  "4-3": {name: "speed + right side", type: "M+S", layouts: ["116", "112"]}
   "4-7": {name: "slow + front", type: "M+S", layouts: ["062", "118"]}
   "4-8": {name: "avoid + left edge", type: "M+S", layouts: ["034", "001"]}
   "4-9": {name: "higher + throw", type: "M+S", layouts: ["015", "065"]}
@@ -20,17 +20,17 @@ conditions:   # per layout: nopref / A / B / AB mission ids
   "4-3_112": {nopref: "4-3_112_combo_nopref", A: "2-5_112", B: "1-1_112", AB: "4-3_112_combo_AB"}
   "4-7_062": {nopref: "4-7_062_combo_nopref", A: "2-11_062", B: "1-2_062", AB: "4-7_062_combo_AB"}
   "4-7_118": {nopref: "4-7_118_combo_nopref", A: "2-11_118", B: "1-2_118", AB: "4-7_118_combo_AB"}
-  "4-8_034": {nopref: "4-8_034_combo_nopref", A: "2-13_034", B: "1-4_034", AB: "4-8_034_combo_AB"}
-  "4-8_001": {nopref: "4-8_001_combo_nopref", A: "2-13_001", B: "1-4_001", AB: "4-8_001_combo_AB"}
+  "4-8_034": {nopref: "4-8_034_combo_nopref", A: "2-13_034", B: "4-8_034_combo_B", AB: "4-8_034_combo_AB"}
+  "4-8_001": {nopref: "4-8_001_combo_nopref", A: "2-13_001", B: "4-8_001_combo_B", AB: "4-8_001_combo_AB"}
   "4-9_015": {nopref: "4-9_015_combo_nopref", A: "2-10_015", B: "1-7_015", AB: "4-9_015_combo_AB"}
   "4-9_065": {nopref: "4-9_065_combo_nopref", A: "2-10_065", B: "1-7_065", AB: "4-9_065_combo_AB"}
   "4-10_070": {nopref: "4-10_070_combo_nopref", A: "3-8_070_1", B: "1-5_070", AB: "4-10_070_combo_AB"}
   "4-10_007": {nopref: "4-10_007_combo_nopref", A: "3-8_007_1", B: "1-5_007", AB: "4-10_007_combo_AB"}
-  "4-11_104": {nopref: "4-11_104_combo_nopref", A: "3-4_104_1", B: "1-7_104", AB: "4-11_104_combo_AB"}
+  "4-11_104": {nopref: "4-11_104_combo_nopref", A: "3-4_104_1", B: "4-11_104_combo_B", AB: "4-11_104_combo_AB"}
   "4-11_058": {nopref: "4-11_058_combo_nopref", A: "3-4_058_1", B: "1-7_058", AB: "4-11_058_combo_AB"}
-  "4-12_107": {nopref: "4-12_107_combo_nopref", A: "3-14_107_1", B: "1-3_107", AB: "4-12_107_combo_AB"}
+  "4-12_107": {nopref: "4-12_107_combo_nopref", A: "3-14_107_1", B: "4-12_107_combo_B", AB: "4-12_107_combo_AB"}
   "4-12_114": {nopref: "4-12_114_combo_nopref", A: "3-14_114_1", B: "1-3_114", AB: "4-12_114_combo_AB"}
-  "4-13_019": {nopref: "4-13_019_combo_nopref", A: "2-2_019", B: "3-3_019_1", AB: "4-13_019_combo_AB"}
+  "4-13_019": {nopref: "4-13_019_combo_nopref", A: "4-13_019_combo_A", B: "3-3_019_1", AB: "4-13_019_combo_AB"}
   "4-13_077": {nopref: "4-13_077_combo_nopref", A: "2-2_077", B: "3-3_077_1", AB: "4-13_077_combo_AB"}
 
 tasks:
@@ -53,10 +53,12 @@ tasks:
   "4-8_034_combo_nopref": "Put black bowl in bottom drawer"
   "2-13_034": "Put black bowl in bottom drawer"
   "1-4_034": "Put black bowl in bottom drawer"
+  "4-8_034_combo_B": "Put black bowl in bottom drawer"
   "4-8_034_combo_AB": "Put black bowl in bottom drawer"
   "4-8_001_combo_nopref": "Put black bowl in bottom drawer and close it"
   "2-13_001": "Put black bowl in bottom drawer and close it"
   "1-4_001": "Put black bowl in bottom drawer and close it"
+  "4-8_001_combo_B": "Put black bowl in bottom drawer and close it"
   "4-8_001_combo_AB": "Put black bowl in bottom drawer and close it"
   "4-9_015_combo_nopref": "Put chocolate pudding in top drawer and close it"
   "2-10_015": "Put chocolate pudding in top drawer and close it"
@@ -66,17 +68,18 @@ tasks:
   "2-10_065": "Put alphabet soup in tray"
   "1-7_065": "Put alphabet soup in tray"
   "4-9_065_combo_AB": "Put alphabet soup in tray"
-  "4-10_070_combo_nopref": "Put left black bowl in tray"
-  "3-8_070_1": "Put left black bowl in tray"
-  "1-5_070": "Put left black bowl in tray"
-  "4-10_070_combo_AB": "Put left black bowl in tray"
-  "4-10_007_combo_nopref": "Put white mug on left plate"
-  "3-8_007_1": "Put white mug on left plate"
-  "1-5_007": "Put white mug on left plate"
-  "4-10_007_combo_AB": "Put white mug on left plate"
+  "4-10_070_combo_nopref": "Put a black bowl in tray"
+  "3-8_070_1": "Put a black bowl in tray"
+  "1-5_070": "Put a black bowl in tray"
+  "4-10_070_combo_AB": "Put a black bowl in tray"
+  "4-10_007_combo_nopref": "Put a mug on left plate"
+  "3-8_007_1": "Put a mug on left plate"
+  "1-5_007": "Put a mug on left plate"
+  "4-10_007_combo_AB": "Put a mug on left plate"
   "4-11_104_combo_nopref": "Put bowl on plate"
   "3-4_104_1": "Put bowl on plate"
   "1-7_104": "Put bowl on plate"
+  "4-11_104_combo_B": "Put bowl on plate"
   "4-11_104_combo_AB": "Put bowl on plate"
   "4-11_058_combo_nopref": "Put ketchup in basket"
   "3-4_058_1": "Put ketchup in basket"
@@ -85,15 +88,17 @@ tasks:
   "4-12_107_combo_nopref": "Put a food in bowl"
   "3-14_107_1": "Put a food in bowl"
   "1-3_107": "Put cream cheese on bowl"
+  "4-12_107_combo_B": "Put a food in bowl"
   "4-12_107_combo_AB": "Put a food in bowl"
   "4-12_114_combo_nopref": "Put a food in basket"
   "3-14_114_1": "Put a food in basket"
   "1-3_114": "Put chocolate pudding in basket"
   "4-12_114_combo_AB": "Put a food in basket"
-  "4-13_019_combo_nopref": "Put black bowl on a plate"
-  "2-2_019": "Put black bowl on plate"
-  "3-3_019_1": "Put black bowl on a plate"
-  "4-13_019_combo_AB": "Put black bowl on a plate"
+  "4-13_019_combo_nopref": "Put a bowl on a plate"
+  "2-2_019": "Put a bowl on a plate"
+  "3-3_019_1": "Put a bowl on a plate"
+  "4-13_019_combo_A": "Put a bowl on a plate"
+  "4-13_019_combo_AB": "Put a bowl on a plate"
   "4-13_077_combo_nopref": "Put a mug on the left plate"
   "2-2_077": "Put white mug on left plate"
   "3-3_077_1": "Put a mug on the left plate"
@@ -101,13 +106,13 @@ tasks:
 
 preferences:
   "4-3_116_combo_nopref": ""
-  "4-3_116_combo_A": "Pick from left side"
+  "4-3_116_combo_A": "Pick from right side"
   "4-3_116_combo_B": "Speed up"
-  "4-3_116_combo_AB": "Pick from left side . Speed up"
+  "4-3_116_combo_AB": "Pick from right side . Speed up"
   "4-3_112_combo_nopref": ""
-  "2-5_112": "Pick from left side"
+  "2-5_112": "Pick from right side"
   "1-1_112": "Speed up"
-  "4-3_112_combo_AB": "Pick from left side . Speed up"
+  "4-3_112_combo_AB": "Pick from right side . Speed up"
   "4-7_062_combo_nopref": ""
   "2-11_062": "Pick from front"
   "1-2_062": "Slow down"
@@ -119,10 +124,12 @@ preferences:
   "4-8_034_combo_nopref": ""
   "2-13_034": "Pick from left edge"
   "1-4_034": "Keep away from wine bottle"
+  "4-8_034_combo_B": "Keep away from wine bottle"
   "4-8_034_combo_AB": "Pick from left edge . Keep away from wine bottle"
   "4-8_001_combo_nopref": ""
   "2-13_001": "Pick from left edge"
   "1-4_001": "Keep away from wine bottle"
+  "4-8_001_combo_B": "Keep away from wine bottle"
   "4-8_001_combo_AB": "Pick from left edge . Keep away from wine bottle"
   "4-9_015_combo_nopref": ""
   "2-10_015": "Throw instead of placing"
@@ -143,6 +150,7 @@ preferences:
   "4-11_104_combo_nopref": ""
   "3-4_104_1": "Prefer blue objects"
   "1-7_104": "Move higher"
+  "4-11_104_combo_B": "Move higher"
   "4-11_104_combo_AB": "Prefer blue objects . Move higher"
   "4-11_058_combo_nopref": ""
   "3-4_058_1": "Prefer blue objects"
@@ -151,6 +159,7 @@ preferences:
   "4-12_107_combo_nopref": ""
   "3-14_107_1": "Prefer canned food"
   "1-3_107": "Avoid sudden acceleration"
+  "4-12_107_combo_B": "Avoid sudden acceleration"
   "4-12_107_combo_AB": "Prefer canned food . Avoid sudden acceleration"
   "4-12_114_combo_nopref": ""
   "3-14_114_1": "Prefer canned food"
@@ -159,6 +168,7 @@ preferences:
   "4-13_019_combo_nopref": ""
   "2-2_019": "Pick from back edge"
   "3-3_019_1": "Prefer yellow objects"
+  "4-13_019_combo_A": "Pick from back edge"
   "4-13_019_combo_AB": "Pick from back edge and Prefer yellow objects"
   "4-13_077_combo_nopref": ""
   "2-2_077": "Pick from back edge"

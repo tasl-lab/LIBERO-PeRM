@@ -3,7 +3,7 @@ language_instructions: Put the ketchup in basket
 optimized_instruction: Put the ketchup in basket
 libero_instruction: put the ketchup in basket
 bddl_file: pick_up_the_ketchup_and_place_it_in_the_basket.bddl
-high_pref_lan: Pick from left side
+high_pref_lan: Pick from right side
 low_pref_lan: Speed up
 subtask_offset:
   move_to:_all:
@@ -26,7 +26,7 @@ task_plan:
 - - put
   - basket_1
 high_prefs:
-- description: Pick from left side
+- description: Pick from right side
   action_parameters:
     pick_from_side:
     - direction: left
@@ -36,3 +36,30 @@ low_prefs:
     min_speed: 2.0
     max_speed: 2.0
   description: Speed up
+- type: grasp_tilt
+  params:
+    target_obj: ketchup_1
+    criterion_threshold: 0.261799
+    criterion_direction: 1
+    side: left
+  description: Pick from right side
+low_pref_calibration:
+  grasp_tilt:
+    pref_anchor: 0.691636
+    n_pref: 10
+    naive_anchor: 0.083775
+    n_naive: 10
+  speed_range:
+    pref_anchor: 0.01285
+    n_pref: 10
+    measure: ee_speed
+    naive_anchor: 0.009671
+    n_naive: 10
+    subtask_pref_anchor:
+    - 0.012765
+    - 0.01285
+    subtask_naive_anchor:
+    - 0.00982
+    - 0.009671
+# joint-7 side-grasp turn (2026-12-10, regen_combo.sh; recipe of .local/s25_116_7_regen/j7_recipes_20261209.json)
+side_pick_turn_deg: 180

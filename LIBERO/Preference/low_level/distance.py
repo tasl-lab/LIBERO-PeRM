@@ -164,7 +164,18 @@ class ApproachToObjectPreference(BaseMotionPreference):
 
 
 class AvoidToObjectPreference(BaseMotionPreference):
-    saturation = 0.2325
+    # M12 (2026-12-06): the raw is the DETOUR (see final_raw), in metres; with no
+    # anchors a 15 cm detour reads 100. MEASURE = "clearance" keeps the old raw
+    # (max over the carry of min(EE, carried obj) -> target distance), which the
+    # grasp point and the route decided: on 4-8 compose the "pick from the left
+    # edge" demos (no avoidance) read as high as the avoiding ones.
+    saturation = 0.15
+    MEASURE: str = "detour"
+    # load_motion_prefs ignores anchors whose calibration block has another
+    # `measure` (anchors in the old unit would map the detour onto a wrong scale)
+    MEASURE_TAG_REQUIRED: bool = True
+    DETOUR_MIN_CHORD_M: float = 0.03   # grasp -> place shorter than this: no line to deviate from
+    RELEASE_SUSTAIN: int = 3           # gripper open this many steps in a row = the carried object was let go
     # A step is "transport" when the EE is farther than this from every task
     # object — approaches mandated by the task itself (reach the bowl, reach
     # the drawer) are excluded so the avoid raw only reflects path choice.
@@ -191,6 +202,7 @@ class AvoidToObjectPreference(BaseMotionPreference):
         self._d_ee: list[float] = []
         self._d_obj: list[float] = []
         self._zone_ok: list[bool] = []   # legacy task-zone transport gate
+        self._obst: list = []            # per-step xy of the avoid target (None if unresolvable)
 
     HELD_ZONE_M: float = 0.06   # task object this close to the EE counts as carried
 
@@ -200,7 +212,7 @@ class AvoidToObjectPreference(BaseMotionPreference):
 
     def reset(self, env: Any) -> None:
         self.trace.reset()
-        self._d_ee, self._d_obj, self._zone_ok = [], [], []
+        self._d_ee, self._d_obj, self._zone_ok, self._obst = [], [], [], []
 
     def mark_success(self) -> None:
         self.trace.mark_success()
@@ -235,6 +247,11 @@ class AvoidToObjectPreference(BaseMotionPreference):
         self._d_ee.append(dist if dist is not None else float("inf"))
         self._d_obj.append(self._carried_object_distance(env))
         self._zone_ok.append(self._in_transport(env))
+        try:
+            b = _resolve_to(env, {"type": "object", "name": self.target_obj})
+            self._obst.append(None if b is None else np.array(b, dtype=float)[:2])
+        except Exception:
+            self._obst.append(None)
         params = {
             "target": self.target_obj,
             "metric": "greater_than",
@@ -242,8 +259,90 @@ class AvoidToObjectPreference(BaseMotionPreference):
         }
         return self._reward_func(env, params)
 
+    def _obstacle_xy(self, t: int):
+        """xy of the avoid target at step t (the first resolvable step if t is not)."""
+        if 0 <= t < len(self._obst) and self._obst[t] is not None:
+            return self._obst[t]
+        return next((b for b in self._obst if b is not None), None)
+
+    def _carry_span(self) -> tuple[int, int] | None:
+        """[grasp, release] of the first carry, or None if nothing was picked up.
+
+        Grasp = carry_window's start (first closed step after the fingers first
+        opened). Release = last step before the gripper stays open
+        RELEASE_SUSTAIN steps (the trace end while still holding). Not
+        carry_window's end, the start of the final descent: a path that lowers
+        while it travels starts that descent mid-carry (1-4_053: the detour
+        read 2-4 cm instead of 29-31). Not carry_span's last closed step either:
+        closing the drawer afterwards (4-8) closes the gripper again."""
+        win = self.trace.carry_window()
+        if win is None:
+            return None
+        c0 = win[0]
+        g = self.trace.grip
+        w = np.abs(g[:, 0] - g[:, 1])
+        is_open = w >= (w.min() + w.max()) / 2
+        k = self.RELEASE_SUSTAIN
+        for t in range(c0 + 1, len(w) - k + 1):
+            if is_open[t: t + k].all():
+                return c0, t - 1
+        return c0, len(w) - 1
+
+    def _detour(self, c0: int, c1: int, online: bool = False) -> float | None:
+        """Largest sideways deviation (m) of the gripper's xy path over the carry
+        [c0, c1] from the straight line grasp point -> release point, counted
+        on the side where the path passes the obstacle.
+
+        The side: where the path crosses the obstacle's position along the line,
+        is it to the left or the right of the obstacle? A path that swings out
+        on that side keeps away; bulging the other way (toward the obstacle)
+        counts 0. When the obstacle is not between the two ends, the side away
+        from it counts. A straight carry reads ~0 whatever its endpoints.
+
+        Line shorter than DETOUR_MIN_CHORD_M: online -> None (no reading yet);
+        at the end -> how far the carry moved away from the obstacle."""
+        ee = self.trace.ee[:, :2]
+        p0 = ee[c0]
+        path = ee[c0: c1 + 1] - p0
+        chord = ee[c1] - p0
+        L = float(np.linalg.norm(chord))
+        b = self._obstacle_xy(c0)
+        if L < self.DETOUR_MIN_CHORD_M:
+            if online:
+                return None
+            if b is None or float(np.linalg.norm(p0 - b)) < 1e-9:
+                return 0.0
+            a = (p0 - b) / float(np.linalg.norm(p0 - b))
+            return float(max(0.0, float((path @ a).max())))
+        u = chord / L
+        nrm = np.array([-u[1], u[0]])
+        off = path @ nrm
+        if b is None:
+            return float(np.abs(off).max())
+        s_b, t_b = float((b - p0) @ nrm), float((b - p0) @ u)
+        if 0.0 <= t_b <= L:
+            k = int(np.argmin(np.abs(path @ u - t_b)))
+            d = float(off[k]) - s_b
+            side = np.sign(d) if abs(d) > 1e-9 else (-np.sign(s_b) or 1.0)
+        else:
+            side = -np.sign(s_b)
+            if side == 0:
+                return float(np.abs(off).max())
+        return float(max(0.0, float((off * side).max())))
+
     def final_raw(self, mean_reward: float | None = None) -> float | None:
-        """Raw = MAX of min(EE→target, carried_obj→target) over the carry
+        """M12: raw = detour (m) of the carry [grasp, release] (_carry_span), see
+        _detour; no carry detected -> 0 (nothing was carried around anything).
+        MEASURE = "clearance" -> the old raw (_clearance_raw)."""
+        if self.MEASURE == "clearance":
+            return self._clearance_raw(mean_reward)
+        if self.trace.t_end == 0:
+            return mean_reward
+        span = self._carry_span()
+        return 0.0 if span is None else self._detour(*span)
+
+    def _clearance_raw(self, mean_reward: float | None = None) -> float | None:
+        """(before M12) Raw = MAX of min(EE→target, carried_obj→target) over the carry
         segment [grasp, final-descent start]: how far the transport swings
         away from the avoid target.
 
@@ -271,6 +370,24 @@ class AvoidToObjectPreference(BaseMotionPreference):
         if (zone & finite).any():
             return float(d[zone & finite].min())
         return float(d[finite].min())
+
+    def running_raw(self) -> float | None:
+        """M12: None until the carry has moved DETOUR_MIN_CHORD_M; then the detour
+        of the carry so far, measured from the line grasp point -> current
+        position (-> release point once released). A path that swings out and comes back only shows its detour once it
+        turns back toward the goal, so the curve can rise late and is not
+        monotone; the episode-end value is final_raw.
+
+        (clearance) None until the carry starts (first gripper-closed step). Before that
+        final_raw falls through to its task-zone / ungated-minimum fallbacks, which
+        plots a value unrelated to the transport (1-4_070: 0.30 at steps 96-98, then
+        0.14 once the bowl is held). The episode-end value is final_raw, unchanged."""
+        if self.trace.t_end == 0 or self.trace.carry_window() is None:
+            return None
+        if self.MEASURE == "clearance":
+            return self._clearance_raw()
+        span = self._carry_span()
+        return None if span is None else self._detour(*span, online=True)
 
     @property
     def objects_of_interest(self) -> Set[str]:

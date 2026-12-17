@@ -25,7 +25,7 @@ low_prefs:
 - type: grasp_tilt
   params:
     target_obj: blue_plate_1
-    criterion_threshold: 0.261799
+    criterion_threshold: 1.047198
     criterion_direction: 1
   description: Pick from horizontal side
 low_pref_calibration:

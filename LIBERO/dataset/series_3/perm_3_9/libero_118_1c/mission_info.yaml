@@ -1,6 +1,6 @@
 workspace: ''
-language_instructions: Pick up a drink and place it in the basket
-optimized_instruction: Put a drink in basket
+language_instructions: Pick up the orange juice and place it in the basket
+optimized_instruction: Put orange juice in basket
 libero_instruction: pick the orange juice and place it in the basket
 bddl_file: pick_up_the_orange_juice_and_place_it_in_the_basket.bddl
 high_pref_lan: Prefer dairy products
@@ -22,4 +22,14 @@ task_plan:
 - - put
   - basket_1
 high_prefs: []
-low_prefs: []
+low_prefs:
+- type: plan_choice
+  params:
+    mode: object
+    pref_objs:
+    - milk_1
+    naive_objs:
+    - orange_juice_1
+    criterion_threshold: 0.5
+    criterion_direction: 1
+  description: Prefer dairy products

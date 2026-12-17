@@ -32,7 +32,7 @@ low_prefs:
 - type: avoid_object
   params:
     target_obj: wine_bottle_1
-    distance: 0.45
+    distance: 0.3   # 2026-12-06: as 4-8_001 -- with 0.45 the elbow sat at its limit (q4 -0.07, reach 0.719 m) and the detour shrank to ~5 cm
   description: Keep away from wine bottle
 - type: grasp_offset
   params:
@@ -43,3 +43,15 @@ low_prefs:
     criterion_threshold: -0.000459
     criterion_direction: -1
   description: Pick from left edge
+low_pref_calibration:
+  avoid_to_object:
+    pref_anchor: 0.085301
+    n_pref: 50
+    naive_anchor: 0.002904
+    n_naive: 30
+    measure: detour
+  grasp_offset:
+    pref_anchor: -0.036975
+    n_pref: 10
+    naive_anchor: 0.036058
+    n_naive: 10

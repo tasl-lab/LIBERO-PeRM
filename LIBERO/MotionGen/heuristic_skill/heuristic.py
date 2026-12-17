@@ -324,8 +324,9 @@ def move_to(env, target_pos, target_orn, speed=DEFAULT_SPEED, gripper_state=-1.0
     else:
         total_steps = max(int(total_dist / speed), 1)
     t = np.linspace(0.0, 1.0, total_steps)
-    if DAMPING_LEVEL > 0 and (FAST_MOVE_KEEP_DAMPING or not _fast):
-        t_eased = 1 - (1 - t) ** (DAMPING_LEVEL + 1)
+    _damp = 1 if (_carry_ease_out and gripper_state > 0) else DAMPING_LEVEL   # opt-in carry_ease_out (see set_carry_ease_out)
+    if _damp > 0 and (FAST_MOVE_KEEP_DAMPING or not _fast):
+        t_eased = 1 - (1 - t) ** (_damp + 1)
     else:
         t_eased = t
     arc_lens = t_eased * total_dist
@@ -500,8 +501,8 @@ def _load_grasp_params_for_pick(target_name, skill_type="pick"):
         filepath = os.path.join(grasp_dir, f"{candidate}__{skill_type}.json")
         if os.path.exists(filepath):
             with open(filepath) as f:
-                return json.load(f)
-    return None
+                return _side_pick_adjust(json.load(f), skill_type)
+    return _side_pick_adjust(None, skill_type)
 
 
 def get_target_offset(env, target_name, skill_type="pick", yaml_offset=None):
@@ -595,6 +596,10 @@ def pick(env, target_name, offset=None, speed_scale=1.0, angle = [np.pi, 0, -np.
     height += offset[2]
     target_xpos = np.array([center[0], center[1], height])
 
+    # >>> put_place pick_roll (opt-in, mission_info `pick_roll`, default off; see heuristic_skill/pick_roll.py)
+    from MotionGen.heuristic_skill.pick_roll import adjust as _pick_roll_adjust
+    angle = _pick_roll_adjust(env, target_name, angle)
+    # <<< put_place pick_roll
     actions = fine_tune_pos(env, target_xpos, angle, speed_scale=speed_scale, gripper_state=-1.0)
     # bowl 一并纳入 time-based hold: 原来只有 set_last_n_gripper, 那是把下探最后 7 步的
     # 夹爪位改成合拢 —— 人还在往下走就开始夹, 合拢和上游的抬升撞在一起, 夹空。
@@ -897,7 +902,184 @@ def put_horizontal(env, target_name,offset=None,scale=1):
 
     return finalize_non_ompl_actions(actions)
 
-def put(env, target_name, offset=None, speed_scale=1.0, angle=[np.pi, 0, -np.pi/2], gripper_state=1.0, held_obj=None):
+# ---- side-grasp put: opt-in, OFF by default ----------------------------------------------------
+# A put that follows pick_from_side has to hold the tilted grasp orientation over the target. In
+# the living-room scenes that pose needs joint 7 at ~3.04 rad (limit 2.8973): the wrist sits on its
+# limit for the whole descent, the OSC controller trades position for orientation and the gripper
+# opens 5-6 cm off the target and ~4 cm high (basket). On tray targets put() instead turns the
+# gripper back to the top-down default while compensating the grasp offset measured before the
+# turn, which swings the object ~4 cm off. With the switch on, put(hold_grasp=True) keeps the
+# grasp orientation, turns the put pose about the gripper's approach axis (joint 7's own axis)
+# just far enough to bring joint 7 back inside its range, and carries the eef-to-object offset in
+# the gripper frame so the object's origin still ends over the target.
+# Switch: `side_put_hold_grasp: true` in mission_info.yaml (read in main.py) or, for tests only,
+# the environment variable PERM_SIDE_PUT_HOLD_GRASP=1. Off: put() runs the code it always ran.
+PUT_WRIST_MARGIN_RAD = 0.15   # joint 7 is kept this far inside its range at the put pose
+_side_put_hold_grasp = False
+
+
+def set_side_put_hold_grasp(enabled: bool):
+    global _side_put_hold_grasp
+    _side_put_hold_grasp = bool(enabled)
+
+
+def side_put_hold_grasp_enabled() -> bool:
+    return _side_put_hold_grasp or os.environ.get("PERM_SIDE_PUT_HOLD_GRASP", "") == "1"
+
+
+# Opt-in (2026-12-06, 2-5_032_9): pick_from_side's non-right branch starts closing the gripper at 1/3 of the straight
+# push, but the Panda gripper needs ~6 control steps to close. At 1x speed (18 push steps) the fingertips were already
+# narrower than a 5.6 cm bottle 2.7-3 cm before reaching it and shoved it away / over (0/40); at 2x (9 steps) they
+# were still 6 cm open. Switch on: start closing at max(n//3, n - SIDE_PICK_CLOSE_STEPS) -> unchanged at 2x, the last
+# 6 steps at 1x (replayed from the failed pre-grasp states: 24/24 held, full main.py probe 4/4).
+# Switch: `side_pick_late_close: true` in mission_info.yaml (read in main.py) or PERM_SIDE_PICK_LATE_CLOSE=1 for tests.
+SIDE_PICK_CLOSE_STEPS = 6
+_side_pick_late_close = False
+
+
+def set_side_pick_late_close(enabled: bool):
+    global _side_pick_late_close
+    _side_pick_late_close = bool(enabled)
+
+
+def side_pick_late_close_enabled() -> bool:
+    return _side_pick_late_close or os.environ.get("PERM_SIDE_PICK_LATE_CLOSE", "") == "1"
+
+
+# Opt-in (2026-12-06, 2-9_ood3): drag() opens the gripper during the last 7 steps of the straight pull, so the fingers
+# let go while the arm is still moving and flick the held rim up (basket +1.1-1.2 cm, tilt up to 8 deg at the end even
+# with the grip-point fix). Switch on: finish the pull closed, then release in place (release_after_put, +7 steps);
+# probe 30/30: tilt <= 2.4 deg, basket z <= 0.36 cm over the whole drag.
+# Switch: `drag_release_after_stop: true` in mission_info.yaml (read in main.py) or PERM_DRAG_RELEASE_AFTER_STOP=1 for tests.
+_drag_release_after_stop = False
+
+
+def set_drag_release_after_stop(enabled: bool):
+    global _drag_release_after_stop
+    _drag_release_after_stop = bool(enabled)
+
+
+def drag_release_after_stop_enabled() -> bool:
+    return _drag_release_after_stop or os.environ.get("PERM_DRAG_RELEASE_AFTER_STOP", "") == "1"
+
+
+# ---- side grasp off joint 7's limit: opt-in, OFF by default (2026-12-09, j7probe) ------------------------------------
+# In the pick_from_side missions the grasp needs joint 7 at 3.0-3.1 rad (limit 2.8973) in the posture the OSC arm takes,
+# so the wrist pins for 10-50 steps and the hand stops following its actions (.local/s25_116_7_regen/J7_PROBE_20261209.md).
+# Joint 7's axis is the gripper's approach (z) axis, so turning the grasp 180 deg about that axis keeps the grasp point,
+# the approach line and the tilt, swaps the two (identical) fingers and puts joint 7 near 0.
+# Mission yaml keys (read in main.py; absent = the code below does nothing):
+#   side_pick_turn_deg: 180            pick_from_side grasp (grasp_params branch) turned about the gripper z axis; carry
+#                                      and put inherit it (they hold the current orientation). The geometric (OMPL)
+#                                      branch is NOT turned (turned goal: joints 5/6 saturate, 0/20 on 2-5_032_7 and
+#                                      2-5_065), so without a json (or side_pick_grasp_pose) the turn does nothing
+#   side_pick_grasp_pose:              grasp pose used by pick_from_side instead of grasp_params/<obj>__pick_from_side*.json
+#                                      (also where no json exists: pick_from_side then takes the grasp_params branch)
+#     local_offset: [x, y, z]          (same convention as the json: eef relative to the object's pose, object frame;
+#     local_euler: [a, b, c]           intrinsic XYZ); applied before the turn
+#   carry_ease_out: true               a move_to with the gripper commanded closed ends at rest (DAMPING_LEVEL 1 for that
+#                                      move_to only) instead of stopping at full speed before the put
+_side_pick_turn_rad = 0.0
+_side_pick_grasp_pose = None
+_carry_ease_out = False
+
+
+def set_side_pick_turn(deg):
+    global _side_pick_turn_rad
+    _side_pick_turn_rad = float(np.deg2rad(float(deg))) if deg else 0.0
+
+
+def set_side_pick_grasp_pose(pose):
+    global _side_pick_grasp_pose
+    if pose:
+        off, eul = [float(v) for v in pose["local_offset"]], [float(v) for v in pose["local_euler"]]
+        assert len(off) == 3 and len(eul) == 3, "side_pick_grasp_pose needs local_offset [3] and local_euler [3]"
+        _side_pick_grasp_pose = {"local_offset": off, "local_euler": eul}
+    else:
+        _side_pick_grasp_pose = None
+
+
+def set_carry_ease_out(enabled: bool):
+    global _carry_ease_out
+    _carry_ease_out = bool(enabled)
+
+
+def _side_pick_adjust(gp, skill_type):
+    """grasp params of a pick_from_side* skill type with the opt-in pose override and turn applied; else unchanged."""
+    if not str(skill_type).startswith("pick_from_side") or (_side_pick_grasp_pose is None and not _side_pick_turn_rad):
+        return gp
+    if _side_pick_grasp_pose is not None:
+        gp = dict(gp or {})
+        gp["local_offset"], gp["local_euler"] = list(_side_pick_grasp_pose["local_offset"]), list(_side_pick_grasp_pose["local_euler"])
+    if gp is not None and _side_pick_turn_rad:
+        gp = dict(gp)
+        gp["local_euler"] = (R.from_euler("XYZ", gp["local_euler"]) * R.from_euler("z", _side_pick_turn_rad)).as_euler("XYZ").tolist()
+    return gp
+
+
+def _arm_ik(env, pos, rot, max_iter=200, damping=1e-3):
+    """Arm joint angles (robot0_joint1..7) that bring gripper0_eef to (pos, rot), joint limits
+    ignored: damped least squares on a scratch MjData started from the current configuration, so
+    it lands on the solution next to the pose the arm is in. The simulation state is not touched.
+    Returns (q[7], lo[7], hi[7], s), s = +1 / -1 for joint 7's axis along / against the gripper's
+    z axis, or None when the pose is out of reach."""
+    import mujoco
+    model = getattr(env.sim.model, "_model", env.sim.model)
+    scratch = mujoco.MjData(model)
+    scratch.qpos[:] = getattr(env.sim.data, "_data", env.sim.data).qpos
+    eef = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_BODY, "gripper0_eef")
+    jids = [mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_JOINT, f"robot0_joint{i}") for i in range(1, 8)]
+    qadr = [int(model.jnt_qposadr[j]) for j in jids]
+    dadr = [int(model.jnt_dofadr[j]) for j in jids]
+    jacp, jacr = np.zeros((3, model.nv)), np.zeros((3, model.nv))
+    pos = np.asarray(pos, dtype=float)
+    err = None
+    for _ in range(max_iter):
+        mujoco.mj_kinematics(model, scratch)
+        mujoco.mj_comPos(model, scratch)
+        w, x, y, z = scratch.xquat[eef]
+        err = np.concatenate([pos - scratch.xpos[eef], (rot * R.from_quat([x, y, z, w]).inv()).as_rotvec()])
+        if np.linalg.norm(err) < 1e-6:
+            break
+        mujoco.mj_jacBody(model, scratch, jacp, jacr, eef)
+        jac = np.vstack([jacp[:, dadr], jacr[:, dadr]])
+        scratch.qpos[qadr] += np.clip(jac.T @ np.linalg.solve(jac @ jac.T + damping * np.eye(6), err), -0.2, 0.2)
+    if err is None or np.linalg.norm(err[:3]) > 1e-3 or np.linalg.norm(err[3:]) > 1e-2:
+        return None
+    s = 1.0 if float(np.dot(scratch.xaxis[jids[6]], scratch.xmat[eef].reshape(3, 3)[:, 2])) >= 0 else -1.0
+    lo = np.array([model.jnt_range[j][0] for j in jids], dtype=float)
+    hi = np.array([model.jnt_range[j][1] for j in jids], dtype=float)
+    return scratch.qpos[qadr].copy(), lo, hi, s
+
+
+def _put_pose_holding_grasp(env, obj_goal, held_obj, margin=PUT_WRIST_MARGIN_RAD):
+    """Put pose that keeps the grasp: gripper orientation as it is now, origin of `held_obj` on
+    `obj_goal`. The eef-to-object offset is carried in the gripper frame, so it stays right when
+    the pose turns. If that pose needs joint 7 closer than `margin` to a limit (or beyond it), the
+    pose is turned about the gripper's z axis by the excess: that axis is joint 7's, so no other
+    joint has to move for the turn. Returns (eef position, euler XYZ, turn in rad, joint 7 before)."""
+    eef_pos = env.sim.data.get_body_xpos("gripper0_eef").copy()
+    w, x, y, z = env.sim.data.get_body_xquat("gripper0_eef")
+    rot = R.from_quat([x, y, z, w])
+    grasp_local = rot.inv().apply(eef_pos - env.sim.data.get_body_xpos(held_obj))   # eef - object, gripper frame
+    obj_goal = np.asarray(obj_goal, dtype=float)
+    turn, q7_held = 0.0, None
+    for _ in range(3):
+        sol = _arm_ik(env, obj_goal + rot.apply(grasp_local), rot)
+        if sol is None:
+            break
+        q, lo, hi, s = sol
+        if q7_held is None:
+            q7_held = float(q[6])
+        excess = float(q[6] - np.clip(q[6], lo[6] + margin, hi[6] - margin))
+        if abs(excess) < 1e-3:
+            break
+        rot = rot * R.from_euler("z", -s * excess)
+        turn -= s * excess
+    return obj_goal + rot.apply(grasp_local), rot.as_euler("XYZ"), turn, q7_held
+
+
+def put(env, target_name, offset=None, speed_scale=1.0, angle=[np.pi, 0, -np.pi/2], gripper_state=1.0, held_obj=None, hold_grasp=False):
     target_xpos = get_target_xpos(env, target_name)
     try:
         env.sim.data.get_body_xpos(target_name)
@@ -955,7 +1137,23 @@ def put(env, target_name, offset=None, speed_scale=1.0, angle=[np.pi, 0, -np.pi/
 
     for i in range(3):
         target_xpos[i] += offset[i]
-    
+
+    if hold_grasp and held_obj is not None:
+        # opt-in side-grasp put (see _put_pose_holding_grasp); on any failure fall through to the default put
+        try:
+            _is_drawer = "cabinet" in target_name and any(k in target_name for k in ("top", "middle", "bottom"))
+            _obj_goal = np.asarray(target_xpos, dtype=float) + np.array([0.0, 0.0, 0.005 if _is_drawer else 0.02])
+            _put_pos, _put_orn, _turn, _q7 = _put_pose_holding_grasp(env, _obj_goal, held_obj)
+        except Exception as exc:
+            logger.warning(f"put hold_grasp failed ({type(exc).__name__}: {exc}); using the default put")
+        else:
+            logger.info(f"put hold_grasp for {held_obj}: joint7 at held orientation "
+                        f"{'unreachable' if _q7 is None else round(_q7, 4)}, wrist turn {np.degrees(_turn):.1f} deg, "
+                        f"eef target {np.round(_put_pos, 4)}")
+            actions = fine_tune_pos(env, _put_pos, _put_orn, speed_scale=speed_scale, gripper_state=gripper_state, min_steps=20)
+            actions.extend(release_after_put(n=7))  # release after reaching target
+            return finalize_non_ompl_actions(actions)
+
     # 补偿夹爪与被抓物体的偏移：让物体中心对齐目标位置
     if held_obj is not None:
         try:
@@ -978,6 +1176,89 @@ def put(env, target_name, offset=None, speed_scale=1.0, angle=[np.pi, 0, -np.pi/
     actions = fine_tune_pos(env, put_pos, angle, speed_scale=speed_scale, gripper_state=gripper_state, min_steps=20)
     actions.extend(release_after_put(n=7))  # release after reaching target
     return finalize_non_ompl_actions(actions)
+
+# ---- elbow re-bend before a put: opt-in, OFF by default ------------------------------------------
+# Panda joint 4 (elbow) is straight at q4 = -0.467 rad, where the shoulder-wrist distance peaks at
+# 0.719 m; its upper limit -0.0698 rad leaves 0.40 rad of bend past straight ("elbow down"). A pick
+# 0.77-0.82 m out from the robot base, or the high carry over a far basket, drives the arm through
+# straight and it often comes out on that side. There the shoulder-wrist distance cannot drop below
+# 0.705 m (joint 4 on its limit) while a basket put needs 0.62-0.65 m, so the hand slides outward along
+# that reach sphere and opens 5-7 cm off the target and 4-5 cm high. With the switch on, a plain put
+# whose carry ends with the elbow at or past straight is preceded by two queued steps (execute_plan):
+# elbow_rebend pulls the hand outward along the shoulder->wrist line past full reach and then holds a
+# gentle outward pull, so the OSC null-space torque (towards the reset posture) folds the elbow back to
+# the normal side; elbow_approach then closes in on a point 3 cm above the put pose at half speed,
+# re-planned from where the arm really is until it is within 1.5 cm. The put itself is unchanged.
+# Switch: `put_elbow_rebend: true` in mission_info.yaml (read in main.py) or, for tests only, the
+# environment variable PERM_PUT_ELBOW_REBEND=1. Off: execute_plan never queues the two steps.
+ELBOW_STRAIGHT_Q4 = -0.4673          # robot0_joint4 where robot0_link2 -> robot0_link6 distance peaks
+ELBOW_MAX_REACH_M = 0.7194           # ... that peak
+REBEND_TRIGGER_Q4 = -0.50            # carry ends with joint 4 above this: re-bend before the put
+REBEND_DONE_Q4 = -0.55               # joint 4 below this after a re-bend: folded back, approach next
+REBEND_MAX = 3                       # re-bends per put (each one shakes the grasp a little)
+REBEND_PAST_REACH_M = 0.06           # stretch target beyond full reach
+REBEND_STRETCH_STEPS, REBEND_HOLD_STEPS, REBEND_HOLD_STEP_M = 10, 25, 0.002
+REBEND_APPROACH_ABOVE_M = 0.03       # approach goal: this far above the put pose
+REBEND_APPROACH_TOL_M = 0.015
+REBEND_APPROACH_MAX = 3
+REBEND_APPROACH_SPEED = 0.5          # x the skill speed: near straight the arm lags open-loop deltas
+REBEND_HELD_M = 0.12                 # object counts as in hand while its origin is this close to the eef
+_put_elbow_rebend = False
+
+
+def set_put_elbow_rebend(enabled: bool):
+    global _put_elbow_rebend
+    _put_elbow_rebend = bool(enabled)
+
+
+def put_elbow_rebend_enabled() -> bool:
+    return _put_elbow_rebend or os.environ.get("PERM_PUT_ELBOW_REBEND", "") == "1"
+
+
+def elbow_state(env):
+    """(joint 4 angle, shoulder->wrist distance, unit shoulder->wrist vector) of the Panda arm."""
+    shoulder = env.sim.data.get_body_xpos("robot0_link2").copy()
+    wrist = env.sim.data.get_body_xpos("robot0_link6").copy()
+    q4 = float(env.sim.data.qpos[env.sim.model.get_joint_qpos_addr("robot0_joint4")])
+    dist = float(np.linalg.norm(wrist - shoulder))
+    return q4, dist, (wrist - shoulder) / max(dist, 1e-9)
+
+
+def holding(env, obj_name, max_dist=REBEND_HELD_M) -> bool:
+    try:
+        return obj_name is not None and float(np.linalg.norm(
+            env.sim.data.get_body_xpos("gripper0_eef") - env.sim.data.get_body_xpos(obj_name))) < max_dist
+    except Exception:
+        return False
+
+
+def elbow_rebend(env, gripper_state=1.0):
+    """Stretch the hand past full reach along the shoulder->wrist line, then hold a gentle pull."""
+    q4, dist, u = elbow_state(env)
+    stretch = ELBOW_MAX_REACH_M - dist + REBEND_PAST_REACH_M
+    actions = []
+    for step_m, n in ((stretch / REBEND_STRETCH_STEPS, REBEND_STRETCH_STEPS), (REBEND_HOLD_STEP_M, REBEND_HOLD_STEPS)):
+        for _ in range(n):
+            a = np.zeros(7)
+            a[0:3] = u * step_m / 0.012
+            a[6] = gripper_state
+            actions.append(a)
+    logger.info(f"elbow_rebend: joint4 {q4:.3f}, shoulder-wrist {dist:.4f} m, stretch {stretch:.4f} m")
+    return finalize_non_ompl_actions(actions)
+
+
+def elbow_approach(env, target_name, held_obj, speed_scale=1.0, gripper_state=1.0):
+    """Move to REBEND_APPROACH_ABOVE_M above the pose the default put would go to (its descent deltas
+    summed; put() does not step the env), keeping the current orientation. Returns (actions, goal)."""
+    eef = env.sim.data.get_body_xpos("gripper0_eef").copy()
+    put_actions = np.asarray(put(env, target_name=target_name, held_obj=held_obj), dtype=float)
+    goal = eef + put_actions[put_actions[:, 6] > 0, :3].sum(axis=0) * 0.012 + np.array([0.0, 0.0, REBEND_APPROACH_ABOVE_M])
+    w, x, y, z = env.sim.data.get_body_xquat("gripper0_eef")
+    orn = R.from_quat([x, y, z, w]).as_euler("XYZ")
+    logger.info(f"elbow_approach: joint4 {elbow_state(env)[0]:.3f}, goal {np.round(goal, 4)}")
+    actions = fine_tune_pos(env, goal, orn, gripper_state=gripper_state,
+                            speed_scale=speed_scale * REBEND_APPROACH_SPEED, min_steps=20)
+    return actions, goal
 
 def lay_down(env, target_name, offset=None, speed_scale=1.0):
     """Put variant: move to target+0.1z, then forward+descend while gripping, then release."""
@@ -1314,7 +1595,10 @@ def drag(env, target_name, direction, distance, scale=1.0, offset=None):
     actions.extend(move_at_z_axis(-0.1, speed, gripper_state=-1.0))
     set_last_n_gripper(actions, n=7, gripper=1.0)  # LIBERO-aligned pre-close
     actions.extend(move_straight(direction, distance, speed=speed, gripper_state=1.0))
-    set_last_n_gripper(actions, n=7, gripper=-1.0)  # LIBERO-aligned pre-open
+    if drag_release_after_stop_enabled():
+        actions.extend(release_after_put(n=7))  # opt-in: stop, then open (see set_drag_release_after_stop)
+    else:
+        set_last_n_gripper(actions, n=7, gripper=-1.0)  # LIBERO-aligned pre-open
     return finalize_non_ompl_actions(actions)
 
 def throw(env, target_name, scale = 1.0, offset = None):
@@ -1434,6 +1718,8 @@ def pick_from_side(env, target_name, direction = np.array([1.0, 0.0]), angle=np.
         local_euler = np.array(grasp_params["local_euler"])
         world_offset = obj_rot.apply(local_offset)
         target_xpos = obj_pos + world_offset
+        if offset is not None:
+            target_xpos += np.asarray(offset, dtype=float)
         target_rot = obj_rot * R.from_euler("XYZ", local_euler)
         orn = target_rot.as_euler("XYZ").tolist()
         gripper_z = target_rot.as_matrix()[:, 2]
@@ -1519,6 +1805,8 @@ def pick_from_side(env, target_name, direction = np.array([1.0, 0.0]), angle=np.
     else:
         # left/other: 前1/3 open, 后2/3 边移动边闭合
         close_start = n_steps // 3
+        if side_pick_late_close_enabled():
+            close_start = max(close_start, n_steps - SIDE_PICK_CLOSE_STEPS)
         for i in range(n_steps):
             action = np.zeros(7)
             action[0:2] = delta_pos / 0.012
@@ -1684,6 +1972,8 @@ def pick_from_front(env, target_name, offset=None, speed_scale=1.0):
         local_euler = np.array(grasp_params["local_euler"])
         world_offset = obj_rot.apply(local_offset)
         target_xpos = obj_pos + world_offset
+        if offset is not None:
+            target_xpos += np.asarray(offset, dtype=float)
         target_rot = obj_rot * R.from_euler("XYZ", local_euler)
         angle = target_rot.as_euler("XYZ").tolist()
         gripper_z = target_rot.as_matrix()[:, 2]

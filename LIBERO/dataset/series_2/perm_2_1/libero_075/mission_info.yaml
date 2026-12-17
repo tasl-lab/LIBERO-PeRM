@@ -35,12 +35,12 @@ low_prefs:
     frame: world
     signed: true
     target_obj: red_coffee_mug_1
-    criterion_threshold: -0.039979
-    criterion_direction: -1
+    criterion_threshold: 0.041543
+    criterion_direction: 1
   description: Pick from right edge
 low_pref_calibration:
   grasp_offset:
-    pref_anchor: -0.046356
+    pref_anchor: 0.048263
     n_pref: 10
-    naive_anchor: -0.033602
+    naive_anchor: 0.034823
     n_naive: 10

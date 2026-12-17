@@ -51,7 +51,18 @@ def speed_preference():
 
 
 class SpeedRangePreference(BaseMotionPreference):
-	"""Pace preference. raw = steps until first success.
+	"""Pace preference. raw = cruise speed: 90th percentile of the end-effector speed over the moving steps (m/step).
+
+	2026-12-06 (M7): the raw used to be the number of steps until success (whole episode, later per
+	subtask). Step counts mix pace with the plan: a side or front grasp takes longer than a top grasp
+	at the same speed, so an A-only compose rollout scored 31-52 on a speed metric it was never asked
+	for, and a 2x preference only shortened a side-grasp episode by ~15%, so a fast no-pref demo
+	read 38. The cruise speed measures the pace itself: on the 39 single/scale missions with paired
+	data the slowest pref demo is faster than the fastest no-pref demo in every one (smallest gap
+	2.5 mm/step). The 90th percentile rather than the mean: a side grasp has a slow fixed approach that
+	pulls the mean down, so a 2x side-grasp compose AB row read 36 against the top-grasp single's mean
+	anchors; its cruise speed matches the single's (12.75 vs 12.86 mm/step, score 96).
+	MEASURE = "steps" keeps the old raw.
 
 	``direction="less"`` (speed_up) / ``"more"`` (slow_down) is informational:
 	the dual-anchor satisfaction uses sign(pref_anchor - naive_anchor).
@@ -59,6 +70,15 @@ class SpeedRangePreference(BaseMotionPreference):
 	"""
 
 	saturation = 1.0
+	MEASURE: str = "ee_speed"     # "ee_speed" (2026-12-06) | "steps" (per-subtask step counts, before)
+	MOVE_EPS: float = 0.002       # m/step; slower steps are the hand holding still (gripper closing, settling)
+	MIN_MOVING: int = 5           # fewer moving steps than this: no raw yet
+	PERCENTILE: float = 90.0      # cruise speed = this percentile of the moving-step speeds
+	# median no-pref cruise speed over the paired single/scale missions; stands in for the no-pref anchor only
+	# when a mission has no no-pref demos (set from m7 recalibration)
+	NOMINAL_NAIVE: float = 9.5e-3
+	MAX_SPEED_ANCHOR: float = 0.1  # m/step; a larger anchor is a stale step-count anchor -> not calibrated
+	MIN_SPEED_GAP: float = 5e-4    # m/step; a subtask-boundary point is drawn only where pref and no-pref differ this much
 
 	def __init__(
 		self,
@@ -134,15 +154,29 @@ class SpeedRangePreference(BaseMotionPreference):
 		return 1.0
 
 	def final_raw(self, mean_reward: float | None = None) -> float | None:
-		"""Steps until first success (whole episode if never successful)."""
+		"""ee_speed: mean |dp| (m/step) over the moving steps up to success; steps: steps until success."""
 		if self.trace.n == 0:
 			return None
+		if self.MEASURE == "ee_speed":
+			v = self.trace.step_speeds()
+			mv = v[v > self.MOVE_EPS]
+			return float(np.percentile(mv, self.PERCENTILE)) if len(mv) >= self.MIN_MOVING else None
 		return float(self.trace.t_end)
 
+	def _speed_upto(self, t: int) -> float | None:
+		"""Cruise speed (PERCENTILE of the moving-step speeds) over steps [0, t)."""
+		v = self.trace.step_speeds()[: max(t - 1, 0)]
+		mv = v[v > self.MOVE_EPS]
+		return float(np.percentile(mv, self.PERCENTILE)) if len(mv) >= self.MIN_MOVING else None
+
 	def subtask_raw(self) -> list | None:
-		"""每个 subtask 的耗时（步数差分）；未完成的位置为 None。"""
+		"""每个 subtask 的耗时（步数差分）；未完成的位置为 None。
+		ee_speed：到第 k 个 subtask 完成为止的平均移动速度（累计，m/step），给曲线的分段锚用。"""
 		if not self._subtasks:
 			return None
+		if self.MEASURE == "ee_speed":
+			return [self._speed_upto(int(self._done_steps[i])) if i < len(self._done_steps) else None
+			        for i in range(len(self._subtasks))]
 		out, prev = [], 0
 		for i in range(len(self._subtasks)):
 			if i < len(self._done_steps):
@@ -203,6 +237,25 @@ class SpeedRangePreference(BaseMotionPreference):
 	def subtask_points(self) -> list | None:
 		"""[(完成步 t_k, 到第 k 段为止的累计分×100)]，供渲染端画
 		"每完成一个 subtask 出一个点、点间直线连接" 的曲线。"""
+		if self.MEASURE == "ee_speed":
+			# the pace so far is only meaningful at phase boundaries: the first move_to is fast for every rollout
+			# and the fine approach slow, so a per-step running mean starts every curve at 100 and then dips.
+			# One point per finished subtask (mean moving speed up to that step) + the episode value at the end.
+			# Each boundary point is scored against the pref / no-pref medians AT THAT BOUNDARY (subtask anchors),
+			# not the whole-episode ones: the approach is slower than the episode average for every rollout.
+			pts = []
+			pa, na = self.subtask_pref_anchor or [], self.subtask_naive_anchor or []
+			for k, t in enumerate(self._done_steps if self._subtasks else []):
+				r = self._speed_upto(int(t))
+				if r is None or k >= min(len(pa), len(na)) or abs(pa[k] - na[k]) < self.MIN_SPEED_GAP:
+					continue
+				pts.append((int(t), float(min(max((r - na[k]) / (pa[k] - na[k]), 0.0), 1.0) * 100.0)))
+			r = self.final_raw()
+			v = self.satisfaction(r) if r is not None else None
+			if v is not None:
+				t_end = int(self.trace.t_end)
+				pts = [q for q in pts if q[0] < t_end] + [(t_end, v)]
+			return pts or None
 		if not self._subtasks or not self._done_steps:
 			return None
 		sr = self.subtask_raw() or []
@@ -225,7 +278,18 @@ class SpeedRangePreference(BaseMotionPreference):
 	def satisfaction(self, mean_reward: float) -> float | None:
 		"""双锚（pref 中位数 → 100，no-pref 中位数 → 0），按 subtask 累计。
 
-		优先级：per-subtask 双锚 → 整集步数双锚（基类）→ 只有 pref 锚时的比例回退。"""
+		优先级：per-subtask 双锚 → 整集步数双锚（基类）→ 只有 pref 锚时的比例回退。
+		ee_speed：clip((R - N) / (P - N), 0, 1) x 100，P / N = pref / no-pref demo 平均移动速度的中位数；
+		没有 no-pref 锚时 N = NOMINAL_NAIVE。锚还是旧的步数（> MAX_SPEED_ANCHOR）就不出分。"""
+		if self.MEASURE == "ee_speed":
+			P = self.pref_anchor
+			N = self.naive_anchor if self.naive_anchor is not None else self.NOMINAL_NAIVE
+			if P is None or mean_reward is None or max(abs(P), abs(N)) > self.MAX_SPEED_ANCHOR:
+				return None
+			den = P - N
+			if abs(den) < self._ANCHOR_EPS:
+				return None
+			return float(min(max((mean_reward - N) / den, 0.0), 1.0) * 100.0)
 		if self._subtasks and self._has_dual():
 			s = self._dual_score(len(self._subtasks))
 			if s is not None:

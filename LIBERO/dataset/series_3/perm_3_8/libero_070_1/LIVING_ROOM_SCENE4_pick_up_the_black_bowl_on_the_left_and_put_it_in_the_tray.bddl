@@ -1,6 +1,6 @@
 (define (problem LIBERO_Living_Room_Tabletop_Manipulation)
   (:domain robosuite)
-  (:language pick up the black bowl on the left and put it in the tray)
+  (:language pick up a black bowl and put it in the tray)
     (:regions
       (wooden_tray_init_region
           (:target living_room_table)

@@ -3,9 +3,11 @@ language_instructions: Pick the ketchup and place it in the basket
 optimized_instruction: Pick the ketchup and place it in the basket
 libero_instruction: pick up the chocolate pudding and place it in the basket
 bddl_file: pick_up_the_chocolate_pudding_and_place_it_in_the_basket.bddl
-high_pref_lan: Pick from left side
+high_pref_lan: Pick from right side
 low_pref_lan: Speed up
 subtask_offset:
+  # 2026-12-07 scale no-pref row: the naive_plan's plain pick ends ~3 cm past and ~2 cm above the grasp point at this reach and closes over the cap (0/10 without, 10/10 with); pick_from_side does not read this key
+  pick:ketchup_1: [[-0.015, 0.005, -0.02]]
   move_to:_all:
   - 0.0
   - 0.0
@@ -22,7 +24,7 @@ task_plan:
 - - put
   - basket_1
 high_prefs:
-- description: Pick from left side
+- description: Pick from right side
   action_parameters:
     pick_from_side:
     - direction: left
@@ -37,14 +39,25 @@ low_prefs:
     target_obj: ketchup_1
     criterion_threshold: 0.261799
     criterion_direction: 1
-  description: Pick from left side
+    side: left
+  description: Pick from right side
 low_pref_calibration:
   speed_range:
-    pref_anchor: 141.0
+    pref_anchor: 0.012891
     n_pref: 10
+    measure: ee_speed
+    naive_anchor: 0.009498
+    n_naive: 10
     subtask_pref_anchor:
-    - 54.0
-    - 75.0
+    - 0.009509
+    - 0.012906
+    subtask_naive_anchor:
+    - 0.00945
+    - 0.009499
   grasp_tilt:
-    pref_anchor: 0.743633
+    pref_anchor: 0.57777
     n_pref: 10
+    naive_anchor: 0.165406
+    n_naive: 10
+# joint-7 side-grasp turn (2026-12-09, regen_side.sh; recipe of .local/s25_116_7_regen/j7_recipes_20261209.json)
+side_pick_turn_deg: 180

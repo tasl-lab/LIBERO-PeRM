@@ -13,9 +13,9 @@ suite: prefscale
 slots:
   nopref:    {family: "0-1", preference: ""}
   speed:     {family: "1-1", preference: "Speed up"}
-  left_side: {family: "2-5", preference: "Pick from left side"}
+  left_side: {family: "2-5", preference: "Pick from right side"}
   red:       {family: "3-2", preference: "Prefer red objects"}
-  multi:     {family: "4-3", preference: "Pick from left side. Speed up"}
+  multi:     {family: "4-3", preference: "Pick from right side. Speed up"}
 
 tasks:
   nopref:   # 13

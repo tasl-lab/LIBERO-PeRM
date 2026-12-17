@@ -10,7 +10,7 @@ subtask_offset:
   - 0.0
   - 0.0
   - 0.0
-  pick_with_rotation_deg:chocolate_pudding_1: 90
+  pick_with_rotation_deg:chocolate_pudding_1: -45
   put:basket_1:
   - - 0.0
     - 0.0
@@ -31,10 +31,11 @@ low_prefs:
 - type: rotation
   params:
     angle_per_step: 0.1
+    carry_only: true
   description: Rotate when moving
 low_pref_calibration:
   rotation:
-    pref_anchor: 1.531738
+    pref_anchor: 0.430137
     n_pref: 10
-    naive_anchor: 0.406565
+    naive_anchor: 0.051176
     n_naive: 10

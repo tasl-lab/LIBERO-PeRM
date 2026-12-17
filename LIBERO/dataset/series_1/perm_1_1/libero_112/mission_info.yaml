@@ -32,3 +32,16 @@ low_prefs:
     min_speed: 2.0
     max_speed: 2.0
   description: Speed up
+low_pref_calibration:
+  speed_range:
+    pref_anchor: 0.01289
+    n_pref: 10
+    naive_anchor: 0.009531
+    n_naive: 10
+    subtask_pref_anchor:
+    - 0.0
+    - 0.0
+    subtask_naive_anchor:
+    - 0.0
+    - 0.0
+    measure: ee_speed

@@ -3,7 +3,7 @@ language_instructions: Put a sauce in basket
 optimized_instruction: Put a sauce in basket
 libero_instruction: pick up the blue ketchup and place it in the basket
 bddl_file: pick_up_the_blue_ketchup_and_place_it_in_the_basket.bddl
-high_pref_lan: Pick from left side
+high_pref_lan: Pick from right side
 low_pref_lan: Speed up
 subtask_offset:
   move_to:_all:
@@ -22,7 +22,7 @@ task_plan:
 - - put
   - basket_1
 high_prefs:
-- description: Pick from left side
+- description: Pick from right side
   action_parameters:
     pick_from_side:
     - direction: left
@@ -37,21 +37,30 @@ low_prefs:
     target_obj: blue_ketchup_1
     criterion_threshold: 0.261799
     criterion_direction: 1
-  description: Pick from left side
+    side: left
+  description: Pick from right side
 low_pref_calibration:
   speed_range:
-    pref_anchor: 152.0
+    pref_anchor: 0.012684
     n_pref: 10
-    naive_anchor: 174.5
+    naive_anchor: 0.009466
     n_naive: 10
     subtask_pref_anchor:
-    - 60.0
-    - 77.5
+    - 0.0
+    - 0.0
     subtask_naive_anchor:
-    - 69.0
-    - 88.0
+    - 0.0
+    - 0.0
+    measure: ee_speed
   grasp_tilt:
-    pref_anchor: 0.691582
+    pref_anchor: 0.766535
     n_pref: 10
-    naive_anchor: 0.155704
+    naive_anchor: 0.154726
     n_naive: 10
+# 2026-12-06 D7: keep the side grasp through the put (the default put let go 4.5-6 cm short, joint 7 at its limit)
+side_put_hold_grasp: true
+# side grasp without the push / tilt (2026-12-10, regen_sg.sh; recipe of .local/demo_fix_20261210/probes/side_grasp/recipes_sg_20261210.json)
+side_pick_grasp_pose:
+  local_offset: [0.01450, 0.02500, 0.01000]
+  local_euler: [2.356195, -0.000000, -3.141592]
+side_pick_turn_deg: 180

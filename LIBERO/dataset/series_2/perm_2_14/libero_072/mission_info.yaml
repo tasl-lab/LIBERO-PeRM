@@ -32,4 +32,12 @@ low_prefs:
 - type: object_tilt
   params:
     target_obj: new_salad_dressing_1
+    criterion_threshold: 0.523599
+    criterion_direction: 1
   description: Lay object down when placing
+low_pref_calibration:
+  object_tilt:
+    pref_anchor: 2.136891
+    n_pref: 10
+    naive_anchor: 0.189834
+    n_naive: 10

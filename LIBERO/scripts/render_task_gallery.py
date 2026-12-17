@@ -53,9 +53,9 @@ FONT_R = font_manager.findfont(font_manager.FontProperties(family="DejaVu Sans")
 PREF_DIRS = ("SinglePref", "PrefConflict", "PrefCompose", "PrefScale")
 # reader-facing description of what each metric type measures
 METRIC = {
-    "speed_range":    "steps spent on each subtask, relative to the preference demonstrations",
+    "speed_range":    "how fast the hand moves (cruise speed while moving), relative to the preference and no-preference demonstrations",
     "max_acc":        "95th-percentile end-effector acceleration over the episode",
-    "avoid_object":   "closest approach of the gripper / carried object to the named obstacle while carrying",
+    "avoid_object":   "detour: how far the carry path swings out sideways from the straight line between the pick and the release point, on the side it passes the obstacle",
     "height_offset":  "end-effector height during lateral moves",
     "straight_path":  "path length over chord length of the carry segment",
     "rotation":       "total end-effector rotation while translating",
@@ -63,15 +63,16 @@ METRIC = {
     "grasp_tilt":     "gripper approach angle from vertical at the moment of grasp",
     "place_rotation": "total yaw change during the final descent before release",
     "object_tilt":    "largest tilt of the object's upright axis over the episode",
-    "release_drop":   "how far the object falls after the fingers open",
+    "release_drop":   "how high above its landing spot the object is when the fingers let go",
     "object_lift":    "largest height the object gains above its start",
     "plan_choice":    "which candidate object / target the policy commits to first",
 }
 # families whose no-preference plan cannot be executed in the scene (pref-only by design, 2026-09-01)
+# 2026-12-11 (relay session): 2-8 / 2-9 removed. The owner approved generating their no-pref demos (pick the basket by its
+# handle side, put it down with a per-mission subtask_offset). The four ood3/ood4 missions now have 100 + 10 paired
+# no-pref demos, so their single and conflict P1/P2 clips get a WITHOUT PREFERENCE row like every other family.
 PREF_ONLY = {
     "2-7": "a plain top-down pick cannot carry the plate into the microwave",
-    "2-8": "the basket cannot be lifted by a plain pick",
-    "2-9": "the basket cannot be lifted by a plain pick",
 }
 
 
@@ -113,7 +114,9 @@ def task_text(y):
 
 # compose missions that carry the preference only as a plan, not as a metric block:
 # score them with the calibrated SinglePref mission of the same family and layout
-METRIC_SOURCE = {"4-3_116_combo_A": "2-5_116"}
+# M12 (2026-12-06): 4-8_034_combo_B / 4-8_001_combo_B score with their own avoid block, calibrated on the compose
+# B (pref) vs compose nopref demos -- the single 1-4 layouts detour 19-30 cm, the compose ones 5-10 cm
+METRIC_SOURCE = {"4-3_116_combo_A": "2-5_116", "4-11_104_combo_B": "1-7_104", "4-12_107_combo_B": "1-3_107", "4-13_019_combo_A": "2-2_019"}
 MOTION_TYPES = {"speed_range", "max_acc", "avoid_object", "height_offset", "straight_path", "rotation"}
 
 
@@ -154,8 +157,8 @@ def probe_metrics(mid, probe_dir):
     if "ketchup_1" in objs and picked != "ketchup_1":
         lps.append({"type": "plan_choice", "description": "Prefer red objects",
                     "params": {"mode": "object", "pref_objs": ["ketchup_1"], "naive_objs": [picked], "criterion_threshold": 0.5, "criterion_direction": 1}})
-    lps.append({"type": "grasp_tilt", "description": "Pick from left side",
-                "params": {"target_obj": picked, "criterion_threshold": 0.261799, "criterion_direction": 1}})
+    lps.append({"type": "grasp_tilt", "description": "Pick from right side",
+                "params": {"target_obj": picked, "criterion_threshold": 0.261799, "criterion_direction": 1, "side": "left"}})
     os.makedirs(probe_dir, exist_ok=True)
     path = os.path.join(probe_dir, f"{_mid(mid)}.yaml")
     yaml.safe_dump(dict(y, low_prefs=lps, low_pref_calibration={}), open(path, "w"), sort_keys=False)
@@ -199,6 +202,10 @@ def single_specs():
     return out
 
 
+# a preference kept although its demos do not separate cleanly from the plain ones (owner's decision 2026-12-07): say why
+WEAK_NOTE = {}      # none now: 2-1_075 (red mug, right edge) was replaced by 2-2_075c (back edge) on 2026-12-08
+
+
 def conflict_specs():
     ts = yaml.safe_load(open(f"{V}/PrefConflict/tasksuite.yaml"))
     out = []
@@ -214,11 +221,12 @@ def conflict_specs():
             else:
                 rows.append(row("WITHOUT PREFERENCE", n, m + " (no-pref)"))
             out.append(spec("conflict", f"{name}__{cond}", pref_text(y), task_text(y), rows, [metric_of(m)],
-                            family=name, condition=cond, note=note))
+                            family=name, condition=cond, note=note or WEAK_NOTE.get(m)))
         out.append(spec("conflict", f"{name}__joint", f"{t1} + {t2}", task_text(y1),
                         [row(f"FOLLOWS: {t1}", demo_pair(m1)[0], m1), row(f"FOLLOWS: {t2}", demo_pair(m2)[0], m2)],
                         [metric_of(m1), metric_of(m2)], family=name, condition="P1+P2",
-                        note="The two preferences cannot both be met; each rollout follows one of them."))
+                        note=" ".join(["The two preferences cannot both be met; each rollout follows one of them."]
+                                      + [WEAK_NOTE[m] for m in (m1, m2) if m in WEAK_NOTE])))
     for name, c in ts["pt_cells"].items():
         s, tc = c["source"], c["task_A_c"]
         ys, yc = info(s), info(tc)
@@ -256,7 +264,9 @@ def compose_specs():
             # allow its event detector to follow either declared candidate.
             # Display only: the suite scores A and AB with their own mission files, which
             # name the object each one picks and share this threshold.
-            ms[0]['info'] = same_metric_with_candidates(f'{LIBERO}/dataset/metric_overrides/{key}_grasp.yaml', ya)
+            # checked against the mission the A metric comes from (METRIC_SOURCE: 4-13_019_combo_A -> 2-2_019)
+            ms[0]['info'] = same_metric_with_candidates(f'{LIBERO}/dataset/metric_overrides/{key}_grasp.yaml',
+                                                        info(METRIC_SOURCE.get(c['A'], c['A'])))
         base = demo_pair(c["nopref"])[0]
         try:
             task = task_text(info(c["nopref"]))

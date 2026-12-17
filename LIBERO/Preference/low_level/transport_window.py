@@ -56,6 +56,12 @@ def carry_span(gripper_states: np.ndarray) -> tuple[int, int] | None:
     if w.max() - w.min() < 1e-6:      # gripper never actuated
         return None
     closed = w < (w.min() + w.max()) / 2
+    # M10 (2026-12-06): a grasp comes after the gripper has opened. Before the fingers first reach (within 2 mm)
+    # their widest so far nothing counts as closed: at episode start they are still opening (0.072 -> 0.080 m),
+    # and on a partial trace (running curves) that small rise alone read as a grasp at step 0, so carry-gated
+    # curves (close to ground, rotate when moving, ...) showed a value long before anything was picked up.
+    opened = int(np.flatnonzero(w >= w.max() - 0.002)[0])
+    closed[:opened] = False
     idx = np.flatnonzero(closed)
     if len(idx) == 0:
         return None

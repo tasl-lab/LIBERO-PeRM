@@ -127,6 +127,13 @@ bash batch_run.sh --mode data_gen  # training HDF5s, merged per mission into VLA
 
 Per-mission logs go to `LIBERO/parallel_logs/<mission_id>.log`.
 
+Released dataset: [ZhixuLi/LIBERO-PeRM](https://huggingface.co/datasets/ZhixuLi/LIBERO-PeRM) on Hugging Face holds the
+demonstrations of all 312 tasks (LIBERO-SinglePref, -PrefScale, -PrefConflict and -PrefCompose) as LeRobot datasets,
+each with its `mission_info.yaml` (scene, plans, preference metrics and their calibration anchors). They were generated
+with the code in this repository, MuJoCo 3.4.0 and robosuite 1.4.0; the saved `model_file` XML does not load in
+MuJoCo 3.3.1. Left and right in preference names are as seen facing the robot (left = -y), e.g. 2-5 "Pick from right
+side".
+
 Dataset layout — one directory per preference series:
 
 ```
@@ -222,6 +229,13 @@ bash run_client.sh  run_profile/ZeroShot/smoke_pi05.yaml   # terminal 2: rollout
 
 The client writes SR, per-tier preference rewards, rollout HDF5s and videos into a uniform output tree, with SR and SA
 summarized in `evalresult.xlsx`; runfile schema and output layout in `LIBERO/PolicyEval/README.md`.
+
+How SA is computed (`LIBERO/tools/eval_summary.py`): each preference metric of a mission gives a score
+100 · clip((R − naive) / (pref − naive), 0, 1), where pref / naive are the mission's anchors measured on its preference /
+no-preference demonstrations (`low_pref_calibration` in its `mission_info.yaml`); the score is mapped to the
+four-level label d ∈ {0, 1/4, 3/4, 1} (score ≥ 95 → 1, ≥ 70 → 3/4, ≥ 40 → 1/4, else 0). An episode's SA is the
+product of d over the mission's preferences (A+B tasks: d_A · d_B); a mission's SA is the mean over its successful
+episodes, reported ×100 next to SR.
 
 ---
 

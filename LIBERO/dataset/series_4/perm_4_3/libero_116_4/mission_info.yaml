@@ -3,7 +3,7 @@ language_instructions: Put the bbq sauce in basket
 optimized_instruction: Put bbq sauce in basket
 libero_instruction: put the bbq sauce in basket
 bddl_file: pick_up_the_bbq_sauce_and_place_it_in_the_basket.bddl
-high_pref_lan: Pick from left side
+high_pref_lan: Pick from right side
 low_pref_lan: Speed up
 damping_level: 0
 naive_plan:
@@ -13,7 +13,7 @@ task_plan:
 - [pick_from_side, bbq_sauce_1]
 - [put, basket_1]
 high_prefs:
-- description: Pick from left side
+- description: Pick from right side
   action_parameters:
     pick_from_side:
     - {direction: left}
@@ -28,25 +28,27 @@ low_prefs:
     target_obj: bbq_sauce_1
     criterion_threshold: 0.261799
     criterion_direction: 1
-  description: Pick from left side
+    side: left
+  description: Pick from right side
 subtask_offset:
   move_to:_all: [0.0, 0.0, 0.0]
   put:basket_1:
   - [0.0, 0.0, 0.0]
 low_pref_calibration:
   speed_range:
-    pref_anchor: 137.0
+    pref_anchor: 0.012769
     n_pref: 10
-    naive_anchor: 183.0
+    naive_anchor: 0.009493
     n_naive: 10
     subtask_pref_anchor:
-    - 37.5
-    - 88.0
+    - 0.0
+    - 0.0
     subtask_naive_anchor:
-    - 59.0
-    - 106.0
+    - 0.0
+    - 0.0
+    measure: ee_speed
   grasp_tilt:
-    pref_anchor: 0.668113
+    pref_anchor: 0.668247
     n_pref: 10
-    naive_anchor: 0.081531
+    naive_anchor: 0.081272
     n_naive: 10

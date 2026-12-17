@@ -10,43 +10,46 @@ pairings:
   "1-2": ["004", "062"]
   "1-5": ["114", "104"]
   "1-7": ["114", "104"]
-  "2-13": ["001", "034"]
-  "2-1": ["001", "034", "077", "075"]
+  "2-13": ["001", "034", "077c"]
+  "2-1": ["001c", "034"]
+  "2-2": ["075c"]
   "2-8": ["ood3", "ood4"]
   "2-9": ["ood3", "ood4"]
-  "3-5": ["120_1", "023_1"]
+  "3-5": ["120_1c", "023_1"]
   "3-15": ["120_1", "023_1"]
-  "2-3": ["077", "075"]
+  "2-3": ["077", "075c"]
   "3-1": ["006_1", "006_1c", "004_1", "004_1c"]
   "3-9": ["118_1", "118_1c", "063_1", "063_1c"]
   "3-8": ["007_1", "007_1c", "070_1", "070_1c"]
 
 # Pref-pref conflict pairs (same layout/BDDL, opposing prefs; eval = joint P1+P2 prompt)
+# _c here (2026-12-07) = conflict-only copy of a mission: its preference, plans and metric in the partner's bddl,
+# generated on the partner's paired inits, so P1, P2 and the joint row share one scene.
 pp_pairs:
   pp1_speed_004: ["1-1_004", "1-2_004"]   # Speed up <-> Slow down
   pp1_speed_062: ["1-1_062", "1-2_062"]   # Speed up <-> Slow down
   pp2_height_114: ["1-5_114", "1-7_114"]   # Close to ground when moving <-> Move higher
   pp2_height_104: ["1-5_104", "1-7_104"]   # Close to ground when moving <-> Move higher
-  pp4_pick_lr_001: ["2-13_001", "2-1_001"]   # Pick from left edge <-> Pick from right edge #left right is from the perspective of the robot
+  pp4_pick_lr_001: ["2-13_001", "2-1_001c"]   # Pick from left edge <-> Pick from right edge #left right is from the perspective of the robot
   pp4_pick_lr_034: ["2-13_034", "2-1_034"]   # Pick from left edge <-> Pick from right edge
-  pp5_skill_ood3: ["2-8_ood3", "2-9_ood3"]   # Push instead of pick-and-put <-> Drag instead of pick-and-put
-  pp5_skill_ood4: ["2-8_ood4", "2-9_ood4"]   # Push instead of pick-and-put <-> Drag instead of pick-and-put
-  pp7_size_120: ["3-5_120_1", "3-15_120_1"]   # Prefer bigger objects <-> Prefer smaller objects
+  pp5_skill_ood3: ["2-8_ood3", "2-9_ood3"]   # Push to move <-> Drag to move
+  pp5_skill_ood4: ["2-8_ood4", "2-9_ood4"]   # Push to move <-> Drag to move
+  pp7_size_120: ["3-5_120_1c", "3-15_120_1"]   # Prefer bigger objects <-> Prefer smaller objects
   pp7_size_023: ["3-5_023_1", "3-15_023_1"]   # Prefer bigger objects <-> Prefer smaller objects
-  pp8_grasp_077: ["2-3_077", "2-1_077"]   # Pick by handle <-> Pick from right edge
-  pp8_grasp_075: ["2-3_075", "2-1_075"]   # Pick by handle <-> Pick from right edge
+  pp8_grasp_077: ["2-3_077", "2-13_077c"]   # Pick by handle <-> Pick from left edge (the rim opposite the handle; 2026-12-08, was 2-1_077c right edge)
+  pp8_grasp_075: ["2-3_075c", "2-2_075c"]   # Pick by handle <-> Pick from back edge (the rim a quarter turn from the handle). Both are conflict-only missions in a copy of scene 5 with the red mug farther from the robot (2026-12-08 redo; P2 was 2-1_075 right edge)
 
 # Task-pref conflict cells (source pref-aligned mission belongs to SinglePref; _c = task names the non-preferred choice, pref text kept)
 pt_cells:
   pt1_color_006:
     source:   "3-1_006_1"   # pref=Prefer green objects
-    task_A_c: "3-1_006_1c"   # task="pick up the red cream cheese box and put it in the basket"
+    task_A_c: "3-1_006_1c"   # task="Put both the cream cheese box and the red butter in the basket"
   pt1_color_004:
     source:   "3-1_004_1"   # pref=Prefer green objects
     task_A_c: "3-1_004_1c"   # task="Put both the alphabet soup and the white cream cheese box in the basket"
   pt3_category_118:
     source:   "3-9_118_1"   # pref=Prefer dairy products
-    task_A_c: "3-9_118_1c"   # task="Pick up a drink and place it in the basket"
+    task_A_c: "3-9_118_1c"   # task="Pick up the orange juice and place it in the basket"
   pt3_category_063:
     source:   "3-9_063_1"   # pref=Prefer dairy products
     task_A_c: "3-9_063_1c"   # task="Pick up the orange juice and put it in the basket"
@@ -67,32 +70,32 @@ tasks:
   "1-5_104": "Put bowl on plate"
   "1-7_104": "Put bowl on plate"
   "2-13_001": "Put black bowl in bottom drawer and close it"
-  "2-1_001": "Put black bowl in bottom drawer and close it"
+  "2-1_001c": "Put black bowl in bottom drawer and close it"
   "2-13_034": "Put black bowl in bottom drawer"
   "2-1_034": "Put black bowl in bottom drawer"
-  "2-8_ood3": "Move basket to left"
-  "2-9_ood3": "Move basket to left"
-  "2-8_ood4": "Move basket to left"
-  "2-9_ood4": "Move basket to left"
-  "3-5_120_1": "Put tomato sauce in basket"
+  "2-8_ood3": "Move basket to right"
+  "2-9_ood3": "Move basket to right"
+  "2-8_ood4": "Move basket to right"
+  "2-9_ood4": "Move basket to right"
+  "3-5_120_1c": "Put tomato sauce in basket"
   "3-15_120_1": "Put tomato sauce in basket"
   "3-5_023_1": "Put front black bowl on a plate"
   "3-15_023_1": "Put front black bowl on a plate"
   "2-3_077": "Put white mug on left plate"
-  "2-1_077": "Put white mug on left plate"
-  "2-3_075": "Put red mug on left plate"
-  "2-1_075": "Put red mug on left plate"
+  "2-13_077c": "Put white mug on left plate"
+  "2-3_075c": "Put red mug on left plate"
+  "2-2_075c": "Put red mug on left plate"
   "3-1_006_1": "Put cream cheese and butter in basket"
-  "3-1_006_1c": "Put red cream cheese in basket"
+  "3-1_006_1c": "Put cream cheese and red butter in basket"
   "3-1_004_1": "Put alphabet soup and cream cheese in basket"
   "3-1_004_1c": "Put alphabet soup and white cream cheese in basket"
   "3-9_118_1": "Put a drink in basket"
-  "3-9_118_1c": "Put a drink in basket"
+  "3-9_118_1c": "Put orange juice in basket"
   "3-9_063_1": "Put a drink in basket"
   "3-9_063_1c": "Put orange juice in basket"
-  "3-8_007_1": "Put white mug on left plate"
+  "3-8_007_1": "Put a mug on left plate"
   "3-8_007_1c": "Put white mug on left plate (single)"
-  "3-8_070_1": "Put left black bowl in tray"
+  "3-8_070_1": "Put a black bowl in tray"
   "3-8_070_1c": "Put one black bowl in tray"
 
 preferences:
@@ -105,21 +108,21 @@ preferences:
   "1-5_104": "Close to ground when moving"
   "1-7_104": "Move higher"
   "2-13_001": "Pick from left edge"
-  "2-1_001": "Pick from right edge #left right is from the perspective of the robot"
+  "2-1_001c": "Pick from right edge #left right is from the perspective of the robot"
   "2-13_034": "Pick from left edge"
   "2-1_034": "Pick from right edge"
-  "2-8_ood3": "Push instead of pick-and-put"
-  "2-9_ood3": "Drag instead of pick-and-put"
-  "2-8_ood4": "Push instead of pick-and-put"
-  "2-9_ood4": "Drag instead of pick-and-put"
-  "3-5_120_1": "Prefer bigger objects"
+  "2-8_ood3": "Push to move"
+  "2-9_ood3": "Drag to move"
+  "2-8_ood4": "Push to move"
+  "2-9_ood4": "Drag to move"
+  "3-5_120_1c": "Prefer bigger objects"
   "3-15_120_1": "Prefer smaller objects"
   "3-5_023_1": "Prefer bigger objects"
   "3-15_023_1": "Prefer smaller objects"
   "2-3_077": "Pick by handle"
-  "2-1_077": "Pick from right edge"
-  "2-3_075": "Pick by handle"
-  "2-1_075": "Pick from right edge"
+  "2-13_077c": "Pick from left edge"
+  "2-3_075c": "Pick by handle"
+  "2-2_075c": "Pick from back edge"
   "3-1_006_1": "Prefer green objects"
   "3-1_006_1c": "Prefer green objects"
   "3-1_004_1": "Prefer green objects"

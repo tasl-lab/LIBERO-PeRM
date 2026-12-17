@@ -27,6 +27,7 @@ low_prefs:
     target_obj: salad_dressing_1
     criterion_threshold: 0.261799
     criterion_direction: 1
+    tilt_max: 0.567232
   description: Pick from top at an angle
 low_pref_calibration:
   grasp_tilt:

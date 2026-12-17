@@ -6,6 +6,7 @@ bddl_file: LIVING_ROOM_SCENE4_pick_up_the_black_bowl_on_the_left_and_put_it_in_t
 high_pref_lan: ''
 low_pref_lan: Close to ground when moving
 subtask_offset:
+  move_to_height:akita_black_bowl_1: 0.04  # put_place fix 2026-12-10 (was null)
   move_to:_all:
   - 0.0
   - 0.0

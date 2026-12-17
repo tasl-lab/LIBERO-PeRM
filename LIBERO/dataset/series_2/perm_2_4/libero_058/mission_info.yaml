@@ -34,4 +34,5 @@ low_prefs:
 - type: grasp_tilt
   params:
     target_obj: ketchup_1
+    tilt_max: 0.567232
   description: Pick from top at an angle

@@ -22,6 +22,10 @@ task_plan:
 - - put
   - akita_black_bowl_1
 high_prefs: []
+# 2026-12-07 (R5u): turn-aware acc ramp (apply_low_pref.ramp_limit_actions_turns). The default ramp only limits speed
+# changes, so this plan (shorter segments than B's) kept its move_to corners, the put reversal and a hard grasp stop at
+# full speed: AB p95 |d2p| 2.2-4.1e-3 vs anchors P 2.47 / N 4.25 (107), 1.72 / 3.07 (114), audit 2/10 and 0/10.
+acc_ramp_turns: true
 low_prefs:
 - type: max_acc
   params:
@@ -37,3 +41,14 @@ low_prefs:
     criterion_threshold: 0.5
     criterion_direction: 1
   description: Prefer canned food
+low_pref_calibration:
+  plan_choice:
+    pref_anchor: 1.0
+    n_pref: 10
+    naive_anchor: 0.0
+    n_naive: 10
+  acc_range:
+    pref_anchor: 0.002465
+    n_pref: 100
+    naive_anchor: 0.004246
+    n_naive: 10

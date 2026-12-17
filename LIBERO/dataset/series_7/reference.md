@@ -14,34 +14,38 @@ are already covered by SingPref evaluation.
 
 ## CROSS-CUTTING INVARIANT (read first)
 
-Both S1 and S2 MUST share an identical **action skeleton**:
+Both S1 and S2 start from the mission's **neutral task** — the task as
+it is given in the no-preference condition (the SinglePref `task_text`):
 
 ```
-<pick verb> <concrete target object name> [from <where>] <place verb> <destination>.
+<pick verb> <object as the neutral task names it> [from <where>] <place verb> <destination as the neutral task names it>.
 ```
 
-- The **target object name** must be the *concrete* object actually
-  picked by the mission's `task_plan` — not a generic noun
-  ("a drink", "a bowl", "a sauce"). For series 3, that means the
-  pref-resolved object (e.g. `milk` for prefer_dairy, `red bowl` for
-  prefer_red, `green cream cheese box` for prefer_green).
-- The **destination** must be named (basket / bowl / blue plate / left
-  plate / bottom drawer / top of cabinet / etc.).
+- **Never name what the preference decides.** No prompt may name the
+  preference-resolved object, destination or quantity unless the
+  neutral task already names it. Series 1/2 (motion): the object and
+  destination are fixed by the task, so they are named as usual
+  ("the white mug", "the left plate"). Series 3 (profile): the
+  preference *is* the choice, so the choice stays generic
+  ("a drink", "a bowl", "a drawer of the cabinet", "a mug").
+  Wrong: "Pick up the milk …" for prefer_dairy (2026-12-17 revision,
+  GitHub issue #2: the old rule required the resolved object here,
+  which made S2 solvable from its first sentence).
 - The **verb pair** (pick + put) must be present, even if fused into a
   single composite verb (load / transfer / move / pack / set).
 
-The S1 vs S2 difference is **only in how the preference is conveyed**,
-NOT in which object is acted on:
+The S1 vs S2 difference is **only in how the preference is conveyed**:
 
-- S1 weaves the pref into the action description (manner adverb,
-  attribute adjective, choice of synonym verb).
-- S2 keeps the action description plain and adds a context fact that
-  forces commonsense inference of the pref.
+- S1 states the pref, woven into the action description (manner
+  adverb, attribute adjective, choice of synonym verb): "Pick up a
+  dairy drink …", "Put the bowl on the blue plate." The pref word may
+  pick out the target; the target's own name may not.
+- S2 is the neutral task sentence, unchanged, plus a context fact from
+  which the pref must be inferred. Neither sentence contains the pref,
+  a synonym of it, or the name of the resolved choice.
 
-This invariant is what isolates the paraphrase axis: holding task
-skeleton fixed, we vary only the pref-expression style. A prompt that
-hides the target object would also test object-grounding, which is a
-different RQ.
+The neutral task sentence is what isolates the paraphrase axis: the
+task is held fixed and only the pref-expression style varies.
 
 ---
 

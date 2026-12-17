@@ -26,16 +26,13 @@ low_prefs:
 - type: release_drop
   params:
     target_obj: chocolate_pudding_1
-    criterion_threshold: 0.020000
+    release_at: contact
+    criterion_threshold: 0.115
     criterion_direction: 1
-  description: Throw instead of placing
-- type: release_drop
-  params:
-    target_obj: chocolate_pudding_1
   description: Throw instead of placing
 low_pref_calibration:
   release_drop:
-    pref_anchor: 0.044397
+    pref_anchor: 0.150054
     n_pref: 10
-    naive_anchor: 0.00028
+    naive_anchor: 0.08768
     n_naive: 10

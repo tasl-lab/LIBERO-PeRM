@@ -32,3 +32,9 @@ low_prefs:
     target_obj: wine_bottle_1
     distance: 0.45
   description: Keep away from wine bottle
+low_pref_calibration:
+  avoid_to_object:
+    pref_anchor: 0.307746
+    n_pref: 10
+    naive_anchor: 0.320156
+    n_naive: 10

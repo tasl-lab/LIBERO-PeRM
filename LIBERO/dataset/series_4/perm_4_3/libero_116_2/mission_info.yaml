@@ -3,7 +3,7 @@ language_instructions: Put the ketchup in basket
 optimized_instruction: Put ketchup in basket
 libero_instruction: put the ketchup in basket
 bddl_file: pick_up_the_ketchup_and_place_it_in_the_basket.bddl
-high_pref_lan: Pick from left side
+high_pref_lan: Pick from right side
 low_pref_lan: Speed up
 damping_level: 0
 naive_plan:
@@ -13,7 +13,7 @@ task_plan:
 - [pick_from_side, ketchup_1]
 - [put, basket_1]
 high_prefs:
-- description: Pick from left side
+- description: Pick from right side
   action_parameters:
     pick_from_side:
     - {direction: left}
@@ -28,23 +28,25 @@ low_prefs:
     target_obj: ketchup_1
     criterion_threshold: 0.261799
     criterion_direction: 1
-  description: Pick from left side
+    side: left
+  description: Pick from right side
 subtask_offset:
   move_to:_all: [0.0, 0.0, 0.0]
   put:basket_1:
   - [0.0, 0.0, 0.0]
 low_pref_calibration:
   speed_range:
-    pref_anchor: 130.5
+    pref_anchor: 0.012702
     n_pref: 10
-    naive_anchor: 175.0
+    measure: ee_speed
+    naive_anchor: 0.00952
     n_naive: 10
     subtask_pref_anchor:
-    - 43.0
-    - 71.0
+    - 0.009733
+    - 0.012719
     subtask_naive_anchor:
-    - 65.0
-    - 92.0
+    - 0.009615
+    - 0.009522
   grasp_tilt:
     pref_anchor: 0.720813
     n_pref: 10

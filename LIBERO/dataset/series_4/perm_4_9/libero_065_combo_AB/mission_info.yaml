@@ -34,6 +34,18 @@ low_prefs:
 - type: release_drop
   params:
     target_obj: alphabet_soup_1
-    criterion_threshold: 0.02
+    release_at: contact
+    criterion_threshold: 0.115
     criterion_direction: 1
   description: Throw instead of placing
+low_pref_calibration:
+  release_drop:
+    pref_anchor: 0.209517
+    n_pref: 10
+    naive_anchor: 0.076391
+    n_naive: 10
+  height_offset:
+    pref_anchor: 0.390263
+    n_pref: 10
+    naive_anchor: 0.291055
+    n_naive: 10

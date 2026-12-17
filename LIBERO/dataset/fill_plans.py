@@ -168,33 +168,33 @@ PLANS = {
                         "action_parameters": {"pick_bottle": [{}]}}],
     },
 
-    # 2-5: Pick from left side
+    # 2-5: Pick from right side (text is LIBERO's left = -y; `direction` stays in the robot frame)
     "2-5_116": {
         "naive_plan": [["pick", "ketchup_1"], ["put", "basket_1"]],
         "task_plan":  [["pick_from_side", "ketchup_1"], ["put", "basket_1"]],
-        "high_prefs": [{"description": "Pick from the left side.",
+        "high_prefs": [{"description": "Pick from the right side.",
                         "action_parameters": {"pick_from_side": [{"direction": "left"}]}}],
     },
     "2-5_112": {
         "naive_plan": [["pick", "bbq_sauce_1"], ["put", "basket_1"]],
         "task_plan":  [["pick_from_side", "bbq_sauce_1"], ["put", "basket_1"]],
-        "high_prefs": [{"description": "Pick from the left side.",
+        "high_prefs": [{"description": "Pick from the right side.",
                         "action_parameters": {"pick_from_side": [{"direction": "left"}]}}],
     },
 
-    # 2-6: Pick from right side
+    # 2-6: Pick from left side (see 2-5)
     "2-6_042": {
         "naive_plan": [["open_drawer", "white_cabinet_1"], ["pick", "ketchup_1"],
                        ["put", "white_cabinet_1"], ["close_drawer", "white_cabinet_1"]],
         "task_plan":  [["open_drawer", "white_cabinet_1"], ["pick_from_side", "ketchup_1"],
                        ["put", "white_cabinet_1"], ["close_drawer", "white_cabinet_1"]],
-        "high_prefs": [{"description": "Pick from the right side.",
+        "high_prefs": [{"description": "Pick from the left side.",
                         "action_parameters": {"pick_from_side": [{"direction": "right"}]}}],
     },
     "2-6_119": {
         "naive_plan": [["pick", "salad_dressing_1"], ["put", "basket_1"]],
         "task_plan":  [["pick_from_side", "salad_dressing_1"], ["put", "basket_1"]],
-        "high_prefs": [{"description": "Pick from the right side.",
+        "high_prefs": [{"description": "Pick from the left side.",
                         "action_parameters": {"pick_from_side": [{"direction": "right"}]}}],
     },
 
@@ -371,7 +371,7 @@ PLANS = {
         "naive_plan": [["pick", "milk_1"], ["put", "basket_1"]],
     },
 
-    # 3-11: Prefer sour sauces
+    # 3-11: Prefer tomato sauces
     "3-11_112_1": {
         "naive_plan": [["pick", "bbq_sauce_1"], ["put", "basket_1"]],
     },

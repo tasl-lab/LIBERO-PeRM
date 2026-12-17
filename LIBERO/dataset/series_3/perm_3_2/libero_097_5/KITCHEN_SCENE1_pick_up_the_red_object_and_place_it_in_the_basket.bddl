@@ -27,7 +27,7 @@
       (alphabet_soup_init_region
           (:target kitchen_table)
           (:ranges (
-              (0.10 -0.10 0.15 -0.05)
+              (0.0403 -0.0943 0.0903 -0.0443)
             )
           )
           (:yaw_rotation (

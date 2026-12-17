@@ -1,0 +1,99 @@
+# 2-2_075c: conflict-only mission (_c) for PrefConflict pp8_grasp_075, P2 row ("Pick from back edge"). 2026-12-08 redo:
+# the first build of this name was rejected (joint 4 on its lower limit in all 100 demos while the hand moved against its
+# actions); its files are kept outside the repository and are not part of the release (*rejected_j4_20261208*).
+# "Pick from back edge" = the red mug's -x (world) rim = its local -y side, about 90 deg around the cup from both the handle
+# (world -y) and the rim the plain pick uses (world +y, opposite the handle). The bddl fixes the mug's yaw (-90 deg).
+# Scene: the bddl in this folder is the same file as 2-3_075c's, a copy of scene 5 with two (:ranges) lines changed so that
+# the arm does not fold onto joint 4's limit:
+#   red_coffee_mug_init_region   (-0.225 -0.025 -0.175 0.025) -> (-0.115 0 -0.065 0.05)     11 cm farther from the robot
+#   white_yellow_mug_init_region (-0.075 0.075 -0.025 0.125)  -> (0.115 0.065 0.165 0.115)  out of the hand's way
+# P1 (2-3_075c), P2 and the joint row share this scene. Bulk: 44 of the 100 demos start from a layout that is also in
+# 2-3_075c's bulk (main.py --pair_init_from). ORDER (2026-12-08): bulk demos 0-9 are the paired 10 (SinglePref_paired
+# holds exactly these, same order) and start from the layouts of 2-3_075c's bulk demos 0-9, in the same order; demos
+# 10-29 are the next 20 layouts whose plain run passes, demos 30-99 the rest. No-pref demo i starts from bulk demo i's
+# layout (i < 30); SinglePref_naive_paired = no-pref demos 0-9. "Same layout" means the objects: a no-pref demo's robot
+# arm starts up to 0.025 rad (about 1 cm at the hand) from its bulk partner's, as in the other paired missions.
+# All four subtask_offset entries are REQUIRED and are read only with main.py --manually_set_offset 1 (SK flag set + that
+# flag). They are probe spec B12 (2026-12-08). pick z 0.053 keeps the palm's press into the rim under 3.7 mm (the 100
+# kept demos: 0.0 / 3.0 / 3.6 mm min / median / max, measured by the third review; z 0.036 gave 5-7 mm in a 40-demo probe).
+# SLIDE: closing on the rim can push the mug across the table before the lift. Measured on this mission's first 132
+# successes: median 0.1 cm, but 9 over 1 cm and 4 over 2 cm (max 2.5 cm). An earlier version of this comment said
+# "median 0.55 cm, max 1.1 cm"; that was an unchecked probe figure and it was wrong. Demos that slide more than 0.8 cm
+# are filtered out of the bulk and of the paired sets (.local/conflict_repair/c_slide.py, slide fix of 2026-12-08): the
+# 100 kept demos slide 0.00 / 0.09 / 0.77 cm (min / median / max); two of them sit just under the line (0.77-0.79 cm by
+# the third review's measure). The 30-demo no-pref file is filtered too: 4 of its 30 plain runs slid 0.93-1.08 cm and
+# were replaced by plain runs on other layouts of this bulk (now 0.01 / 0.32 / 0.77 cm). It is therefore a filtered
+# plain sample: of the 42 plain runs measured for this mission 5 pushed the mug more than 0.8 cm, and the file holds none.
+# What the filter selects on: (1) layout. The plain pick slides most where the mug starts close to the robot
+# (x < -0.10); such layouts are 27 of the bulk's 100 and 10 of the no-pref file's 30 (14 of 30 before the filter).
+# (2) the grasp. The plain picks that push the mug are mostly the ones that land off-centre toward the back edge: the 4
+# removed demos read -0.97..-1.05 cm on this mission's metric, the four nearest to the criterion (-1.99) in the file.
+# So the no-pref minimum moved from -1.05 to -0.63 cm. The filter never reads the metric, the 4 replacements were taken
+# in generation order (an unused later run reads -1.01 and passes the slide rule), and no reading changed side: 0 of 30
+# meet before and after.
+# METRIC: the grasp offset is read in the MUG's frame (axis y, frame object), not in the world frame the other 2-2 missions
+# use: the mug swings in the hand after the lift, which moves its base along world x and eats the world-x offset.
+# On this mission's files: with preference -4.26..-3.98 cm (100 of 100 meet), no-pref -0.63..+0.57 cm (0 of 30).
+# 2-3_075c's "Pick by handle" criterion reads 0 on all 130 of them, and this metric reads 0 on 2-3_075c's 100 by-handle
+# demos and 30 no-pref demos.
+# criterion_* and low_pref_calibration are rewritten from this mission's own paired 10 + 10
+# (calibrate_low_pref.py --apply + wire_skill_criterion.py). Not a SinglePref task (not in perm_missions.yaml).
+workspace: living_room_scene5
+language_instructions: Put the red mug on the left plate
+optimized_instruction: Put red mug on left plate
+libero_instruction: put the red mug on the left plate
+bddl_file: LIVING_ROOM_SCENE5_put_the_red_mug_on_the_left_plate.bddl
+high_pref_lan: Pick from back edge
+low_pref_lan: ''
+subtask_offset:
+  move_to:red_coffee_mug_1:
+  - - -0.041
+    - 0.018
+    - 0.1
+  pick_back_edge:red_coffee_mug_1:
+  - - 0.043
+    - 0.018
+    - 0.053
+  move_to:plate_1:
+  - - -0.03
+    - 0.027
+    - 0.1
+  put_back_edge:plate_1:
+  - - 0.02
+    - 0.027
+    - 0.106
+damping_level: 0
+naive_plan:
+- - pick
+  - red_coffee_mug_1
+- - put
+  - plate_1
+task_plan:
+- - pick_back_edge
+  - red_coffee_mug_1
+- - put_back_edge
+  - plate_1
+high_prefs:
+- description: Pick from back edge
+  action_parameters:
+    pick_back_edge:
+    - {}
+    put_back_edge:
+    - {}
+low_prefs:
+- type: grasp_offset
+  params:
+    axis: y
+    frame: object
+    signed: True
+    target_obj: red_coffee_mug_1
+    handle_grip: exclude
+    criterion_threshold: -0.019934
+    criterion_direction: -1
+  description: Pick from back edge
+low_pref_calibration:
+  grasp_offset:
+    pref_anchor: -0.04089
+    n_pref: 10
+    naive_anchor: 0.001022
+    n_naive: 10

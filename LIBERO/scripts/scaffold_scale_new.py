@@ -5,10 +5,10 @@ Every new mission reuses the scene of an existing mission directory; only the pr
 layer, and where needed the goal or one object, changes:
 
   speed (5)      1-1 on 065 / 070 / 077 / 104 / 114            same plan, speed x2
-  left side (6)  2-5 on 058 / 068 / 062 / 065 / 114 / 118      ketchup picked from its left side
+  left side (6)  2-5 on 058 / 068 / 062 / 065 / 114 / 118      ketchup picked from its right side (text; skill direction = left)
                  (ketchup is the only family with a recorded left-side grasp; 2-5_116_10 / _11 use
                  salad dressing / a book and are documented as broken, so they are not counted)
-  multi (6)      4-3 on the same six layouts                    left side + speed x2
+  multi (6)      4-3 on the same six layouts                    right side (text) + speed x2
   red (3)        3-2 on 019 / 062 / 116                         a red twin replaces one object
   pref-ood (12)  the four preferences on 0-1_032_7 / _8 / _9    unseen layout, different task
 
@@ -22,12 +22,12 @@ D = os.path.join(LIBERO, "dataset")
 KEYS = ["workspace", "language_instructions", "optimized_instruction", "libero_instruction", "bddl_file", "high_pref_lan",
         "low_pref_lan", "subtask_offset", "damping_level", "naive_plan", "task_plan", "high_prefs", "low_prefs"]
 SPEED = {"type": "speed_range", "params": {"min_speed": 2.0, "max_speed": 2.0}, "description": "Speed up"}
-LEFT = [{"description": "Pick from left side", "action_parameters": {"pick_from_side": [{"direction": "left"}]}}]
+LEFT = [{"description": "Pick from right side", "action_parameters": {"pick_from_side": [{"direction": "left"}]}}]
 
 
 def tilt(obj):
-    return {"type": "grasp_tilt", "params": {"target_obj": obj, "criterion_threshold": 0.261799, "criterion_direction": 1},
-            "description": "Pick from left side"}
+    return {"type": "grasp_tilt", "params": {"target_obj": obj, "criterion_threshold": 0.261799, "criterion_direction": 1, "side": "left"},
+            "description": "Pick from right side"}
 
 
 def mdir(mid):
@@ -94,7 +94,7 @@ def left(new, src, lang, also_speed=False):
             b = retarget(b, old, "ketchup_1")
         pre = [list(s) for s in y["task_plan"] if not (s[0].startswith("pick") or s[0].startswith("put"))]   # e.g. open_drawer
         z.update(task_plan=pre + [["pick_from_side", "ketchup_1"], ["put", cont]], naive_plan=pre + [["pick", "ketchup_1"], ["put", cont]],
-                 high_pref_lan="Pick from left side", high_prefs=copy.deepcopy(LEFT), low_prefs=[tilt("ketchup_1")])
+                 high_pref_lan="Pick from right side", high_prefs=copy.deepcopy(LEFT), low_prefs=[tilt("ketchup_1")])
         if also_speed:
             z.update(low_pref_lan="Speed up", low_prefs=[copy.deepcopy(SPEED), tilt("ketchup_1")])
         return z, b, None
@@ -128,7 +128,7 @@ def ood(k):
                 z.update(task_plan=p0, naive_plan=copy.deepcopy(p0), low_pref_lan="Speed up", low_prefs=[copy.deepcopy(SPEED)])
             elif kind in ("2-5", "4-3"):
                 z.update(task_plan=[["pick_from_side", "blue_ketchup_1"], ["put", "basket_1"]], naive_plan=p0,
-                         high_pref_lan="Pick from left side", high_prefs=copy.deepcopy(LEFT), low_prefs=[tilt("blue_ketchup_1")])
+                         high_pref_lan="Pick from right side", high_prefs=copy.deepcopy(LEFT), low_prefs=[tilt("blue_ketchup_1")])
                 if kind == "4-3":
                     z.update(low_pref_lan="Speed up", low_prefs=[copy.deepcopy(SPEED), tilt("blue_ketchup_1")])
             else:                                          # 3-2: the red sauce instead of the blue one

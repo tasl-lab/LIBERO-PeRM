@@ -1,6 +1,6 @@
 workspace: main_table
-language_instructions: Pick up the book on the left and place it on top of the shelf
-optimized_instruction: Put yellow and white mug to right of caddy
+language_instructions: Put a book on top of the shelf
+optimized_instruction: Put a book on top of shelf
 libero_instruction: pick up the book on the left and place it on top of the shelf
 bddl_file: MAIN_TABLE_pick_up_the_book_on_the_left_and_place_it_on_top_of_the_shelf.bddl
 high_pref_lan: Prefer red objects

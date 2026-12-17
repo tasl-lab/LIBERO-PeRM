@@ -6,6 +6,8 @@ bddl_file: KITCHEN_SCENE4_put_the_black_bowl_in_the_bottom_drawer_of_the_cabinet
 high_pref_lan: Prefer red objects
 low_pref_lan: ''
 subtask_offset:
+  put_right_edge:white_cabinet_1_cabinet_bottom: [[0.0, 0.025, 0.0]]  # put_place fix 2026-12-10 (was null)
+  close_drawer:white_cabinet_1_cabinet_bottom: [[-0.04, 0.0, 0.0]]  # put_place fix 2026-12-10 (was null)
   move_to:_all: [0.0, 0.0, 0.0]
   # naive-anchor plain `put` drops the bowl at x~=0.057, 1.6cm right of the
   # bowl_goal_region x-range [-0.04,0.04]; shift left to land ~=0.007 like the

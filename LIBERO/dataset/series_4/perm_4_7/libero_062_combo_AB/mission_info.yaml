@@ -41,4 +41,23 @@ low_prefs:
     target_obj: milk_1
     criterion_threshold: 0.261799
     criterion_direction: 1
+    side: front
   description: Pick from front
+low_pref_calibration:
+  grasp_tilt:
+    pref_anchor: 1.023553
+    n_pref: 10
+    naive_anchor: 0.108386
+    n_naive: 10
+  speed_range:
+    pref_anchor: 0.004683
+    n_pref: 10
+    measure: ee_speed
+    naive_anchor: 0.00951
+    n_naive: 10
+    subtask_pref_anchor:
+    - 0.004697
+    - 0.004683
+    subtask_naive_anchor:
+    - 0.009634
+    - 0.00951

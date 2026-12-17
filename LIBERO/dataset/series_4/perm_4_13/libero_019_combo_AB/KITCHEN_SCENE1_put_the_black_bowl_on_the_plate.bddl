@@ -1,6 +1,6 @@
 (define (problem LIBERO_Kitchen_Tabletop_Manipulation)
   (:domain robosuite)
-  (:language put the black bowl on the plate)
+  (:language put a bowl on a plate)
     (:regions
       (wooden_cabinet_init_region
           (:target kitchen_table)

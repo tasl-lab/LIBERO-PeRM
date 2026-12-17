@@ -3,7 +3,7 @@
 4 combos × 4 conditions (nopref / A / B / AB).
 Skills used (verified from heuristic.py + existing missions):
   - Speed up:           [pick, X], [put, Y]    + low_prefs `speed_range`
-  - Pick from left side: [pick_from_side, X]    + high_prefs (direction: left)
+  - Pick from right side (text; LIBERO left = -y): [pick_from_side, X]    + high_prefs (direction: left)
   - Rotate when placing: [pick, X], [put_with_rotation, Y]  + high_prefs put_with_rotation
   - Prefer red:         pick `red_<obj>_1`     + high_prefs []
   - Pick from top:      [pick_top_angle, X]    + high_prefs pick_top_angle
@@ -44,10 +44,10 @@ COMBOS = {
                 "task_plan": [["pick", "ketchup_1"], ["put", "basket_1"]],
                 "high_prefs": [], "low_prefs": [],
             },
-            "A": {  # Pick from left side
-                "high_pref_lan": "Pick from left side", "low_pref_lan": "",
+            "A": {  # Pick from right side (text)
+                "high_pref_lan": "Pick from right side", "low_pref_lan": "",
                 "task_plan": [["pick_from_side", "ketchup_1"], ["put", "basket_1"]],
-                "high_prefs": [{"description": "Pick from left side",
+                "high_prefs": [{"description": "Pick from right side",
                                 "action_parameters": {"pick_from_side": [{"direction": "left"}]}}],
                 "low_prefs": [],
             },
@@ -60,9 +60,9 @@ COMBOS = {
                                "description": "Speed up"}],
             },
             "AB": {
-                "high_pref_lan": "Pick from left side", "low_pref_lan": "Speed up",
+                "high_pref_lan": "Pick from right side", "low_pref_lan": "Speed up",
                 "task_plan": [["pick_from_side", "ketchup_1"], ["put", "basket_1"]],
-                "high_prefs": [{"description": "Pick from left side",
+                "high_prefs": [{"description": "Pick from right side",
                                 "action_parameters": {"pick_from_side": [{"direction": "left"}]}}],
                 "low_prefs": [{"type": "speed_range",
                                "params": {"min_speed": 2.0, "max_speed": 2.0},

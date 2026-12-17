@@ -6,6 +6,8 @@ bddl_file: KITCHEN_SCENE4_put_the_black_bowl_in_the_bottom_drawer_of_the_cabinet
 high_pref_lan: ''
 low_pref_lan: Close to ground when moving
 subtask_offset:
+  # 2026-12-07 the empty hand crosses to the bowl 4 cm higher (-0.01 net) so its fingertips clear the wine bottle (knocked in 3/10 paired demos before; 0/15 after); the carry stays at -0.05. Read only with --manually_set_offset 1
+  move_to_height:akita_black_bowl_1: 0.04
   move_to:_all: [0.0, 0.0, 0.0]
 #  put_back_edge:white_cabinet_1_cabinet_bottom: [[0.0, 0.05, 0.0]]
 damping_level: 0
@@ -23,7 +25,7 @@ low_prefs:
   description: Close to ground when moving
 low_pref_calibration:
   height_offset:
-    pref_anchor: 0.18665
+    pref_anchor: 0.186415
     n_pref: 10
-    naive_anchor: 0.241698
+    naive_anchor: 0.240199
     n_naive: 10

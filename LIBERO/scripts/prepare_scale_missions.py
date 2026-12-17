@@ -44,7 +44,7 @@ def pick_obj(plan):
 
 def tilt_entry(obj, desc):
     return (f"- type: grasp_tilt\n  params:\n    target_obj: {obj}\n    criterion_threshold: {TILT}\n"
-            f"    criterion_direction: 1\n  description: {desc}\n")
+            f"    criterion_direction: 1\n    side: left\n  description: {desc}\n")
 
 
 def prep_skill(lay, apply):

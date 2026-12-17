@@ -1,27 +1,24 @@
-workspace: study_scene1
-language_instructions: Pick up the book and place it in the back compartment of the
-  caddy
-optimized_instruction: Put book in back caddy compartment
-libero_instruction: pick up the book and place it in the back compartment of the caddy
-bddl_file: STUDY_SCENE1_pick_up_the_book_and_place_it_in_the_back_compartment_of_the_caddy.bddl
+# 2-12_009 rebuilt 2026-12-11 (owner decision PENDING 17: new layout). Layout = LIBERO base 090
+# (STUDY_SCENE2, red coffee mug, book front-centre, caddy unchanged), goal = the caddy's RIGHT compartment (square,
+# fits the book at any yaw), so "Rotate when placing" is a free choice: WITH turns the book ~91 deg on the way down,
+# no-pref (slot_put naive_turn 0 = keep) sets it in as carried. Probe: 24 WITH + 24 paired no-pref, see
+# .local/demo_fix_20261210/probes/l009/REPORT.md. low_pref_calibration = the probe's means; the real build recalibrates.
+workspace: study_scene2
+language_instructions: Pick up the book and place it in the right compartment of the caddy
+optimized_instruction: Put book in right caddy compartment
+libero_instruction: pick up the book and place it in the right compartment of the caddy
+bddl_file: STUDY_SCENE2_pick_up_the_book_and_place_it_in_the_right_compartment_of_the_caddy.bddl
 high_pref_lan: Rotate when placing
 low_pref_lan: ''
 subtask_offset:
-  move_to:_all:
-  - 0.0
-  - 0.0
-  - 0.05
+  move_to:_all: [0.0, 0.0, 0.05]
 damping_level: 0
 naive_plan:
-- - pick
-  - black_book_1
-- - put
-  - desk_caddy_1
+- [pick, black_book_1]
+- [put, desk_caddy_1_right_contain_region]  # same slot as the pref put_with_rotation (plain put needs the region site name)
 task_plan:
-- - pick
-  - black_book_1
-- - put_with_rotation
-  - desk_caddy_1_back
+- [pick, black_book_1]
+- [put_with_rotation, desk_caddy_1_right]
 high_prefs:
 - description: Rotate when placing
   action_parameters:
@@ -36,7 +33,21 @@ low_prefs:
   description: Rotate when placing
 low_pref_calibration:
   place_rotation:
-    pref_anchor: 0.763715
+    pref_anchor: 1.5938
     n_pref: 10
-    naive_anchor: 0.034516
+    naive_anchor: 0.004484
     n_naive: 10
+slot_put:
+  with_targets: [desk_caddy_1_right, desk_caddy_1_right_contain_region]
+  naive_targets: [desk_caddy_1_right_contain_region]   # no-pref released at the WITH height
+  naive_turn: 0   # ... and not turned (slot_put 'keep' mode)
+  object_body: black_book_1_main
+  object_geom: black_book_1_g1
+  region_site: desk_caddy_1_right_contain_region
+  back_wall_geom: desk_caddy_1_g4
+  floor_geom: desk_caddy_1_g1
+  fixture_body: desk_caddy_1_main
+  lean_deg: 0.0
+  wall_gap_cm: 6.0
+  drop_cm: 4.0
+  v_offset_cm: -0.5   # right compartment centre is 0.47 cm toward -v (world -y) of the region site (geo_check.py)

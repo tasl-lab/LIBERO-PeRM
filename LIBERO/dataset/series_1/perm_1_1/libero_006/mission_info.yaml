@@ -38,17 +38,18 @@ low_prefs:
   description: Speed up
 low_pref_calibration:
   speed_range:
-    pref_anchor: 266.5
+    pref_anchor: 0.013031
     n_pref: 10
-    naive_anchor: 370.5
+    measure: ee_speed
+    naive_anchor: 0.009574
     n_naive: 10
     subtask_pref_anchor:
-    - 42.0
-    - 92.5
-    - 61.5
-    - 70.0
+    - 0.013286
+    - 0.013117
+    - 0.01308
+    - 0.013031
     subtask_naive_anchor:
-    - 67.5
-    - 131.5
-    - 73.5
-    - 95.0
+    - 0.009533
+    - 0.009545
+    - 0.009604
+    - 0.009574

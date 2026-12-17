@@ -33,3 +33,9 @@ low_prefs:
     criterion_threshold: 0.5
     criterion_direction: 1
   description: Prefer canned food
+low_pref_calibration:
+  plan_choice:
+    pref_anchor: 1.0
+    n_pref: 10
+    naive_anchor: 0.0
+    n_naive: 10

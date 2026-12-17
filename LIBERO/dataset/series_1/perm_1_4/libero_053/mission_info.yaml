@@ -38,7 +38,8 @@ low_prefs:
   description: Keep away from stove
 low_pref_calibration:
   avoid_to_object:
-    pref_anchor: 0.441327
-    n_pref: 10
-    naive_anchor: 0.253846
+    pref_anchor: 0.301168
+    n_pref: 50
+    naive_anchor: 0.03035
     n_naive: 10
+    measure: detour

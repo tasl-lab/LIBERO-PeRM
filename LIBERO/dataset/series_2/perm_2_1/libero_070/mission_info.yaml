@@ -1,0 +1,90 @@
+# 2-1_070: SinglePref mission, "Pick from right edge" on layout 070 (black bowl on the left -> tray). Added 2026-12-08:
+# it takes the place of 2-1_077 (white mug) in the 2-1 family (owner's decision 2026-12-08), because on the mug the
+# right-edge grasp and the plain grasp land on nearly the same rim and cannot be told apart.
+# workspace, instructions and damping_level are those of 2-13_070 (same layout). Plans, high_prefs and low_prefs follow
+# 2-1_019 and 2-1_034: the preference demo runs pick_left_edge + put_left_edge, the no-pref demo pick_right_edge + put.
+# The generator's pick_left_edge grasps the world +y rim, which the task texts call the right edge (left = world -y).
+# SCENE FILE: the bddl in this folder is 2-13_070's with two lines changed (owner's decision 2026-12-09). The start
+# regions of the two bowls are 5 x 2.5 cm instead of 5 x 5 cm: the target bowl keeps the half away from the other bowl
+# (y -0.175..-0.15), the other bowl the half away from the target (y 0.05..0.075). The bowls now start 20.5-25.0 cm
+# apart (centres). Why: in the first build (2026-12-08, 5 x 5 cm regions, 16.1-24.9 cm apart) the palm came down on the
+# other bowl in 44 of 135 generated demos, always when the bowls started less than 19.5 cm apart and never at 20 cm or
+# more, and tipped it up to 16.6 deg. An evaluation environment built from this file samples the same narrowed regions.
+# subtask_offset pick_left_edge:akita_black_bowl_1 is REQUIRED and is read only with main.py --manually_set_offset 1
+# (the flag set that 2-13_070 uses). Probe 2026-12-08: with a zero offset the bowl slips out of the fingers in 6 of 10
+# attempts.
+# NO-PREF ROW: naive_plan is pick_right_edge (the opposite rim), as in 2-1_001 / 2-1_019 / 2-1_034 (accepted by the
+# owner 2026-12-08). It is NOT a plain pick: on this layout a plain pick grasps the same rim as the preference (hand y -
+# bowl y at the grasp, 10 demos each, measured 2026-12-08: 1-5_070's no-pref, plain pick, +2.9..+3.9 cm; 2-13_070's
+# no-pref, pick_left_edge, +2.9..+3.3 cm). The two rows of this mission grasp points 7.5 cm apart on a bowl 10.7 cm
+# across, by plan. On the same instruction 2-13_070's no-pref row grasps the other rim than this one's.
+# DATA (built 2026-12-09): with preference 100 demos, hand y - bowl y at the grasp +3.52 / +3.57 / +3.80 cm, 100 of 100
+# meet the criterion; no-pref 30 demos, -4.31 / -3.92 / -3.67 cm, 0 meet. The smallest joint margin is 0.150 rad (joint 4).
+# In all 130 demos neither the robot nor the carried bowl touches an object the plan does not name, and no such object
+# moves 0.2 cm or tilts 1 deg (every stored state checked). Before the lift the bowl slides 0.01 / 0.38 / 0.69 cm on
+# the table with preference and 0.01 / 0.03 / 0.55 cm without (rule 0.8 cm).
+# Left out of the with-preference file: of 135 generated demos, 1 in which the carried bowl touched the salad dressing
+# for one step; the first 100 of the other 134 are the file, except that 3 of them (positions 72, 76, 88), which slid
+# the bowl 0.93-0.94 cm before the lift, gave their place to the next 3 of the remaining 34. Nothing was chosen by its
+# metric reading. Nothing was left out of the no-pref file (30 attempts, 30 demos).
+# KNOWN TRAITS. (1) Before the fingers close the palm rests on the rim of the target bowl (from 12 steps before the
+# close with preference, 17-18 without) and the hand creeps against a small x command: 1.4-4.8 mm with preference,
+# 3.5-6.7 mm without (independent review of this build, 2026-12-09; no joint is near a limit there). (2) The bowl hangs
+# on the rim while carried: it is tilted 14.1 / 14.4 / 14.6 deg at the top of the carry with preference; without, 3.6 /
+# 4.2 / 13.4 deg, 7 of the 30 at 13.3-13.4 deg (demo 9 of the paired 10 is one of them). (3) In the no-pref row 5 of
+# the 30 demos (1, 4, 11, 17, 28; 1 and 4 are in the paired 10) let the bowl slip 1.3-3.1 cm and turn 18-25 deg in the
+# hand between lift and release; with preference the bowl moves at most 0.9 cm and turns at most 10 deg (median 1 deg).
+# (4) Both rows open the gripper above the tray and the bowl drops: 11.2-11.7 cm with preference, 9.3-11.0 cm without.
+# All 130 demos end with the bowl upright in the tray.
+# criterion_* and low_pref_calibration are written from this mission's own paired 10 + 10 by the build
+# (calibrate_low_pref.py --apply + wire_skill_criterion.py).
+workspace: living_room_scene4
+language_instructions: Pick up the black bowl on the left and put it in the tray
+optimized_instruction: Put left black bowl in tray
+libero_instruction: pick up the black bowl on the left and put it in the tray
+bddl_file: LIVING_ROOM_SCENE4_pick_up_the_black_bowl_on_the_left_and_put_it_in_the_tray.bddl
+high_pref_lan: Pick from right edge
+low_pref_lan: ''
+subtask_offset:
+  move_to:_all:
+  - 0.0
+  - 0.0
+  - 0.0
+  pick_left_edge:akita_black_bowl_1:
+  - - 0.0125
+    - 0.01
+    - 0.0
+damping_level: 0
+naive_plan:
+- - pick_right_edge
+  - akita_black_bowl_1
+- - put
+  - wooden_tray_1
+task_plan:
+- - pick_left_edge
+  - akita_black_bowl_1
+- - put_left_edge
+  - wooden_tray_1
+high_prefs:
+- description: Pick from right edge
+  action_parameters:
+    pick_left_edge:
+    - {}
+    put_left_edge:
+    - {}
+low_prefs:
+- type: grasp_offset
+  params:
+    axis: y
+    frame: world
+    signed: true
+    target_obj: akita_black_bowl_1
+    criterion_threshold: -0.002113
+    criterion_direction: 1
+  description: Pick from right edge
+low_pref_calibration:
+  grasp_offset:
+    pref_anchor: 0.035659
+    n_pref: 10
+    naive_anchor: -0.039885
+    n_naive: 10

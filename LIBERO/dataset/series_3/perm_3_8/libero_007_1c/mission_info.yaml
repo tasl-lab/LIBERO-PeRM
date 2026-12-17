@@ -22,4 +22,11 @@ task_plan:
 - - put_left_edge
   - plate_1
 high_prefs: []
-low_prefs: []
+low_prefs:
+- type: plan_choice
+  params:
+    mode: delivery
+    pairs: [[porcelain_mug_1, plate_1], [white_yellow_mug_1, plate_2]]
+    criterion_threshold: 0.5
+    criterion_direction: 1
+  description: Serve double portion

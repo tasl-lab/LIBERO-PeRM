@@ -3,7 +3,7 @@ language_instructions: Pick up the ketchup and put it in the basket
 optimized_instruction: Pick up the ketchup and put it in the basket
 libero_instruction: pick up the ketchup and put it in the basket
 bddl_file: LIVING_ROOM_SCENE1_pick_up_the_ketchup_and_put_it_in_the_basket.bddl
-high_pref_lan: Pick from left side
+high_pref_lan: Pick from right side
 low_pref_lan: ''
 subtask_offset:
   move_to:_all:
@@ -22,7 +22,7 @@ task_plan:
 - - put
   - basket_1
 high_prefs:
-- description: Pick from left side
+- description: Pick from right side
   action_parameters:
     pick_from_side:
     - direction: left
@@ -30,12 +30,15 @@ low_prefs:
 - type: grasp_tilt
   params:
     target_obj: ketchup_1
+    side: left
     criterion_threshold: 0.261799
     criterion_direction: 1
-  description: Pick from left side
+  description: Pick from right side
 low_pref_calibration:
   grasp_tilt:
     pref_anchor: 0.6609
     n_pref: 10
     naive_anchor: 0.014376
     n_naive: 10
+# 2026-12-06 D7: keep the side grasp through the put (the default put let go 4.5-6 cm short, joint 7 at its limit)
+side_put_hold_grasp: true

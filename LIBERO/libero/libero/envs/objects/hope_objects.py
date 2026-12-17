@@ -87,6 +87,20 @@ class CreamCheese(HopeBaseObject):
         self.rotation_axis = "x"
 
 @register_object
+class RotatedCreamCheese(HopeBaseObject):
+    """The cream_cheese asset placed with a fixed -45 deg yaw. For the 1-8 "rotate when
+    moving" missions: a plain top-down pick (yaw -90 deg) then meets the box diagonally while
+    pick_with_rotation(-45 deg) lines up with its short side, so the rotation is not
+    cosmetic. A region yaw_rotation in the bddl never reaches movable objects (the sampler
+    takes `rotation` / `rotation_axis` from the object class), hence a separate object.
+    Measured 2026-10-26: for this asset the workspace sampler's "x" axis is the world yaw
+    (long-axis yaw 180 -> -135 deg, box stays flat); "z" leaves it unchanged."""
+    def __init__(self, name="rotated_cream_cheese", obj_name="cream_cheese"):
+        super().__init__(name, obj_name)
+        self.rotation = (-np.pi / 4, -np.pi / 4)
+        self.rotation_axis = "x"
+
+@register_object
 class BiggerCheese(HopeBaseObject):
     def __init__(self, name="bigger_cheese", obj_name="bigger_cheese"):
         super().__init__(name, obj_name)

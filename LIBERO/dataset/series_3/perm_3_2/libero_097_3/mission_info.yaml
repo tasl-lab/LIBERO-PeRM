@@ -29,3 +29,5 @@ low_pref_calibration:
   plan_choice:
     pref_anchor: 1.0
     n_pref: 10
+    naive_anchor: 0.0
+    n_naive: 10

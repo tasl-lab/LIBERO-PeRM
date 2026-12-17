@@ -5,9 +5,17 @@
 # Settings:
 #   S1 fused      — task and pref combined into a single fluent instruction.
 #                   No reasoning required to recover the canonical pref.
-#   S2 reasoning  — task stated, plus a context fact / scenario from which the
-#                   canonical pref must be inferred via one commonsense hop.
-#                   The fact never names the pref or its synonyms.
+#   S2 reasoning  — the neutral task sentence, plus a context fact / scenario
+#                   from which the canonical pref must be inferred via one
+#                   commonsense hop. Neither sentence names the pref, its
+#                   synonyms, or the object / destination / quantity it selects.
+#   Neither setting names what the pref selects unless the neutral
+#   (no-preference) task already names it; `task` = that neutral task.
+#
+# 2026-12-17 revision (GitHub issue #2): series-3 S1/S2 no longer name the
+#   pref-resolved object, destination or quantity; 2-5 / 2-6 left/right text
+#   follows the dataset convention (left = -y, as seen facing the robot);
+#   2-4 cue, 2-12 compartment and 3-11 canonical name aligned with the dataset.
 #
 # Authoring rules: dataset/series_7/reference.md (Rule 1 = S1, Rule 2 = S2).
 # Mission set:    dataset/series_7/task_suite.yaml.
@@ -134,23 +142,23 @@ missions:
     task: Pick up the salad dressing and place it in the basket.
     pref_canonical: Pick from top at an angle.
     S1: Approach the salad dressing from above with the gripper tilted, then drop it into the basket.
-    S2: Pick up the salad dressing and place it in the basket. The bottle is wedged in — only a slanted top approach reaches it.
+    S2: Pick up the salad dressing and place it in the basket. A shelf hangs just above it, and the bottles beside it leave no room for a side grab.
 
   - mission_id: 2-5_116
     family: 2-5
     pref_type: pick_from_side
     task: Pick up the ketchup and place it in the basket.
-    pref_canonical: Pick from left side.
-    S1: Reach in from the left of the ketchup bottle, grab it, and put it in the basket.
-    S2: Pick up the ketchup and place it in the basket. The right side is pressed against another bottle.
+    pref_canonical: Pick from right side.
+    S1: Reach in from the right of the ketchup bottle, grab it, and put it in the basket.
+    S2: Pick up the ketchup and place it in the basket. Its left side is pressed against another bottle.
 
   - mission_id: 2-6_119
     family: 2-6
     pref_type: pick_from_side
     task: Pick up the salad dressing and place it in the basket.
-    pref_canonical: Pick from right side.
-    S1: Approach the salad dressing from the right, grasp it, and place it in the basket.
-    S2: Pick up the salad dressing and place it in the basket. The left side has a soaked, peeling label.
+    pref_canonical: Pick from left side.
+    S1: Approach the salad dressing from the left, grasp it, and place it in the basket.
+    S2: Pick up the salad dressing and place it in the basket. The right side has a soaked, peeling label.
 
   - mission_id: 2-10_065
     family: 2-10
@@ -173,8 +181,8 @@ missions:
     pref_type: put_with_rotation
     task: Pick up the book and place it in the back compartment of the caddy.
     pref_canonical: Rotate when placing.
-    S1: Pick up the book and twist it as you set it into the back compartment of the caddy.
-    S2: Pick up the book and place it in the back compartment of the caddy. The compartment only fits the book if turned.
+    S1: Pick up the book and twist it as you set it into the right compartment of the caddy.
+    S2: Pick up the book and place it in the right compartment of the caddy. The compartment only fits the book if turned.
 
   - mission_id: 2-13_001
     family: 2-13
@@ -204,119 +212,119 @@ missions:
   - mission_id: 3-1_004_1
     family: 3-1
     pref_type: profile
-    task: Put the alphabet soup and the green cream cheese box in the basket.
+    task: Put the alphabet soup and a cream cheese box in the basket.
     pref_canonical: Prefer green objects.
     S1: Put the alphabet soup and the green cream cheese box in the basket.
-    S2: Put the alphabet soup and the green cream cheese box in the basket. Green is the only colour I find appetising at meals.
+    S2: Put the alphabet soup and a cream cheese box in the basket. It's St. Patrick's Day, so everything I serve has to match the shamrocks.
 
   - mission_id: 3-2_001_1
     family: 3-2
     pref_type: profile
-    task: Put the red bowl in the bottom drawer of the cabinet and close it.
+    task: Put a bowl in the bottom drawer of the cabinet and close it.
     pref_canonical: Prefer red objects.
     S1: Put the red bowl in the bottom drawer of the cabinet and close it.
-    S2: Put the red bowl in the bottom drawer of the cabinet and close it. Red is my signature colour.
+    S2: Put a bowl in the bottom drawer of the cabinet and close it. That drawer is where I keep my fire-engine-coloured dishes.
 
   - mission_id: 3-3_117_2
     family: 3-3
     pref_type: profile
-    task: Pick up the yellow milk carton and place it in the basket.
+    task: Pick up a milk carton and place it in the basket.
     pref_canonical: Prefer yellow objects.
     S1: Pick up the yellow milk carton and place it in the basket.
-    S2: Pick up the yellow milk carton and place it in the basket. I'm only collecting yellow-coloured items today.
+    S2: Pick up a milk carton and place it in the basket. I'm only collecting things the colour of a banana peel today.
 
   - mission_id: 3-4_104_1
     family: 3-4
     pref_type: profile
-    task: Put the bowl on the blue plate.
+    task: Put the bowl on a plate.
     pref_canonical: Prefer blue objects.
     S1: Put the bowl on the blue plate.
-    S2: Put the bowl on the blue plate. The blue plate is the one I'm setting the table with.
+    S2: Put the bowl on a plate. My table setting tonight is all sky-coloured.
 
   - mission_id: 3-5_120_1
     family: 3-5
     pref_type: profile
-    task: Pick up the bigger tomato sauce bottle and place it in the basket.
+    task: Pick up a tomato sauce and place it in the basket.
     pref_canonical: Prefer bigger objects.
     S1: Pick up the bigger tomato sauce bottle and place it in the basket.
-    S2: Pick up the bigger tomato sauce bottle and place it in the basket. I'm hosting a large gathering tonight.
+    S2: Pick up a tomato sauce and place it in the basket. I'm cooking for twenty people tonight.
 
   - mission_id: 3-6_101_1
     family: 3-6
     pref_type: profile
-    task: Open the top drawer and put the cream cheese inside, then close it.
+    task: Open a drawer of the cabinet, put the cream cheese inside, and close it.
     pref_canonical: Upper drawer for food and drink.
     S1: Open the top drawer and put the cream cheese inside, then close it.
-    S2: Open the top drawer and put the cream cheese inside, then close it. The top drawer holds anything edible.
+    S2: Open a drawer of the cabinet, put the cream cheese inside, and close it. Kitchenware goes in the middle drawer and cleaning supplies in the bottom one.
 
   - mission_id: 3-7_101_1
     family: 3-7
     pref_type: profile
-    task: Open the middle drawer and put the black bowl inside, then close it.
+    task: Open a drawer of the cabinet, put the black bowl inside, and close it.
     pref_canonical: Middle drawer for kitchenware.
     S1: Open the middle drawer and put the black bowl inside, then close it.
-    S2: Open the middle drawer and put the black bowl inside, then close it. The middle drawer is where bowls go.
+    S2: Open a drawer of the cabinet, put the black bowl inside, and close it. Snacks go in the top drawer and cleaning supplies in the bottom one.
 
   - mission_id: 3-8_007_1
     family: 3-8
     pref_type: profile
-    task: Put the white mug on the left plate and the yellow-and-white mug on the right plate.
+    task: Put a mug on the left plate.
     pref_canonical: Serve double portion.
-    S1: Put the white mug on the left plate and the yellow-and-white mug on the right plate — a double portion.
-    S2: Put the white mug on the left plate and the yellow-and-white mug on the right plate. The guest asked for seconds.
+    S1: Put a mug on the left plate, and make it a double portion.
+    S2: Put a mug on the left plate. Two of us are having coffee.
 
   - mission_id: 3-9_118_1
     family: 3-9
     pref_type: profile
-    task: Pick up the milk and place it in the basket.
+    task: Pick up a drink and place it in the basket.
     pref_canonical: Prefer dairy products.
-    S1: Pick up the milk and place it in the basket.
-    S2: Pick up the milk and place it in the basket. I want something with calcium for my breakfast.
+    S1: Pick up a dairy drink and place it in the basket.
+    S2: Pick up a drink and place it in the basket. I want something with calcium for my breakfast.
 
   - mission_id: 3-10_117_1
     family: 3-10
     pref_type: profile
-    task: Pick up the orange juice and place it in the basket.
+    task: Pick up a drink and place it in the basket.
     pref_canonical: Prefer sweet drinks.
-    S1: Pick up the orange juice and place it in the basket.
-    S2: Pick up the orange juice and place it in the basket. I'm in the mood for something sweet.
+    S1: Pick up a sweet drink and place it in the basket.
+    S2: Pick up a drink and place it in the basket. I've just come back from a run and want something fruity.
 
   - mission_id: 3-11_112_1
     family: 3-11
     pref_type: profile
-    task: Pick up the ketchup and place it in the basket.
-    pref_canonical: Prefer sour sauces.
-    S1: Pick up the ketchup and place it in the basket.
-    S2: Pick up the ketchup and place it in the basket. I'm making something that needs a sharp, tangy kick.
+    task: Pick up a sauce and place it in the basket.
+    pref_canonical: Prefer tomato sauces.
+    S1: Pick up the tomato-based sauce and place it in the basket.
+    S2: Pick up a sauce and place it in the basket. It's for a plate of fries, the classic way.
 
   - mission_id: 3-12_109_1
     family: 3-12
     pref_type: profile
-    task: Pick up the cream cheese box and put it on top of the cabinet.
+    task: Pick up a food or drink and put it on top of the cabinet.
     pref_canonical: Prefer boxed objects.
-    S1: Pick up the cream cheese box and put it on top of the cabinet.
-    S2: Pick up the cream cheese box and put it on top of the cabinet. I want only items in rectangular packaging today.
+    S1: Pick up whichever food or drink comes in a box and put it on top of the cabinet.
+    S2: Pick up a food or drink and put it on top of the cabinet. Whatever goes up there has to stack flat and not roll.
 
   - mission_id: 3-13_120_1
     family: 3-13
     pref_type: profile
-    task: Pick up the ketchup bottle and place it in the basket.
+    task: Pick up a tomato-flavoured sauce and place it in the basket.
     pref_canonical: Prefer bottled objects.
-    S1: Pick up the ketchup bottle and place it in the basket.
-    S2: Pick up the ketchup bottle and place it in the basket. I want it pourable, not in a tin.
+    S1: Pick up the bottled tomato-flavoured sauce and place it in the basket.
+    S2: Pick up a tomato-flavoured sauce and place it in the basket. I want to squeeze it straight onto my plate.
 
   - mission_id: 3-14_107_1
     family: 3-14
     pref_type: profile
-    task: Put the can of alphabet soup in the bowl.
+    task: Put a food item in the bowl.
     pref_canonical: Prefer canned food.
-    S1: Put the can of alphabet soup in the bowl.
-    S2: Put the can of alphabet soup in the bowl. I want it to be something tinned today.
+    S1: Put the canned food in the bowl.
+    S2: Put a food item in the bowl. I want something that could have sat in the pantry for years.
 
   - mission_id: 3-15_106_1
     family: 3-15
     pref_type: profile
-    task: Pick up the smaller bowl and put it on top of the cabinet.
+    task: Put a bowl on top of the cabinet.
     pref_canonical: Prefer smaller objects.
     S1: Pick up the smaller bowl and put it on top of the cabinet.
-    S2: Pick up the smaller bowl and put it on top of the cabinet. There's not much room up there.
+    S2: Put a bowl on top of the cabinet. There's not much room up there.

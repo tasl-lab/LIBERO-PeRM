@@ -87,7 +87,7 @@
   )
 
   (:obj_of_interest
-    ketchup_1
+    alphabet_soup_1
     wooden_tray_1
   )
 
@@ -101,7 +101,7 @@
   )
 
   (:goal
-    (And (In ketchup_1 wooden_tray_1_contain_region))
+    (And (In alphabet_soup_1 wooden_tray_1_contain_region))
   )
 
 )

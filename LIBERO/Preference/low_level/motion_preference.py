@@ -103,6 +103,15 @@ class BaseMotionPreference(ABC):
         Default: return mean_reward as-is."""
         return mean_reward
 
+    def running_raw(self) -> float | None:
+        """Raw signal to plot while the episode is still running.
+
+        Default: final_raw(). Metrics whose raw is undefined early (height
+        before any lateral move) return None so the live curve stays blank
+        instead of showing a placeholder value; the end-of-episode score
+        (final_raw) is unchanged."""
+        return self.final_raw()
+
     def mapped_satisfaction(self, mean_reward: float) -> float | None:
         """4-bucket mapping: satisfaction → {1.00, 0.75, 0.25, 0.00}, or None
         when satisfaction is invalid (degenerate dual-anchor).

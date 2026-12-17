@@ -80,7 +80,7 @@ def _(y):
     y["task_plan"] = [["pick_with_rotation", "chocolate_pudding_1"], ["put", "wooden_tray_1"]]
     y["naive_plan"] = [["pick", "chocolate_pudding_1"], ["put", "wooden_tray_1"]]
     y["subtask_offset"] = {"move_to:_all": [0.0, 0.0, 0.0], "pick_with_rotation_deg:chocolate_pudding_1": -45}   # v2: 90 dropped the pudding beside the tray (0/60)
-    y["low_prefs"] = [{"type": "rotation", "params": {"angle_per_step": 0.1}, "description": "Rotate when moving"}]
+    y["low_prefs"] = [{"type": "rotation", "params": {"angle_per_step": 0.1, "carry_only": True}, "description": "Rotate when moving"}]
 
 
 @spec("1-8_107", "1-3_107")                      # replaces 1-8_071 (rotated pudding dropped beside the tray, 0/120 at 90 and -45)
@@ -89,7 +89,7 @@ def _(y):
     y["task_plan"] = [["pick_with_rotation", "cream_cheese_1"], ["put", "akita_black_bowl_1"]]
     y["naive_plan"] = [["pick", "cream_cheese_1"], ["put", "akita_black_bowl_1"]]
     y["subtask_offset"] = {"move_to:_all": [0.0, 0.0, 0.0], "pick_with_rotation_deg:cream_cheese_1": -45}
-    y["low_prefs"] = [{"type": "rotation", "params": {"angle_per_step": 0.1}, "description": "Rotate when moving"}]
+    y["low_prefs"] = [{"type": "rotation", "params": {"angle_per_step": 0.1, "carry_only": True}, "description": "Rotate when moving"}]
 
 
 @spec("1-4_070", "1-5_070")                      # replaces 1-4_109 (avoid on the GOAL cabinet scene 0/60 twice); bowl_2 sits on the carry path
@@ -121,11 +121,11 @@ def _(y):
 
 @spec("2-6_068", "2-14_068")
 def _(y):
-    y["high_pref_lan"] = "Pick from right side"
+    y["high_pref_lan"] = "Pick from left side"
     y["task_plan"] = [["pick_from_side", "ketchup_1"], ["put", "wooden_tray_1"]]
     y["naive_plan"] = [["pick", "ketchup_1"], ["put", "wooden_tray_1"]]
     y["subtask_offset"] = {"move_to:_all": [0.0, 0.0, 0.0], "pick_from_side:ketchup_1": [[0.0, -0.02, 0.0]]}
-    y["high_prefs"] = hp("Pick from right side", pick_from_side={"direction": "right"})
+    y["high_prefs"] = hp("Pick from left side", pick_from_side={"direction": "right"})
 
 
 @spec("2-10_071", "1-6_071")
@@ -145,7 +145,7 @@ def _(y):
 
 
 @spec("2-14_036", ("base", f"{BASE}/libero_90/KITCHEN_SCENE4_put_the_wine_bottle_in_the_bottom_drawer_of_the_cabinet.bddl",
-                   "kitchen_scene4", "Put the wine bottle in the bottom drawer of the cabinet"))
+                   "kitchen_scene4", "Put the wine bottle in a drawer of the cabinet"))
 def _(y):
     y["high_pref_lan"] = "Lay object down when placing"
     y["task_plan"] = [["pick", "wine_bottle_1"], ["lay_down", "white_cabinet_1_cabinet_bottom"]]
@@ -344,7 +344,7 @@ def add_green_cream_cheese(text):
 
 # ---------------- PrefCompose combos: (setting, layout, A=skill/profile mission, B=motion/profile mission) ----------------
 COMPOSE = [  # setting id -> [(layout, A_mid, B_mid)]; A = skill (or profile for S+U), B = motion (or profile)
-    ("4-3",  "112", "2-5_112",   "1-1_112"),     # speed + left side        (116 already exists)
+    ("4-3",  "112", "2-5_112",   "1-1_112"),     # speed + right side (text)       (116 already exists)
     ("4-7",  "062", "2-11_062",  "1-2_062"),     # slow + front
     ("4-7",  "118", "2-11_118",  "1-2_118"),
     ("4-8",  "034", "2-13_034",  "1-4_034"),     # avoid + left edge

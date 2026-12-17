@@ -1,0 +1,39 @@
+# LIBERO-Scale pref-OOD eval (left): unseen task + unseen layouts 0-1_032_7..12, preference injected
+# = "Pick from right side" (file name kept from the runfiles; the preference text follows the dataset's left/right
+# convention, i.e. the same string the 2-5 / 4-3 training missions use).
+# Eval only (no demos). Rebuilt 2026-12-17 from the H_*_pref_ood_* runfiles (the original file was lost).
+
+pairings:
+  "0-1": ['032_7', '032_8', '032_9', '032_10', '032_11', '032_12']
+
+tasks:
+  "0-1_032_7": "Put a sauce in basket"
+  "0-1_032_8": "Put a sauce in basket"
+  "0-1_032_9": "Put a sauce in basket"
+  "0-1_032_10": "Put a sauce in basket"
+  "0-1_032_11": "Put a sauce in basket"
+  "0-1_032_12": "Put a sauce in basket"
+
+preferences:
+  "0-1_032_7": "Pick from right side"
+  "0-1_032_8": "Pick from right side"
+  "0-1_032_9": "Pick from right side"
+  "0-1_032_10": "Pick from right side"
+  "0-1_032_11": "Pick from right side"
+  "0-1_032_12": "Pick from right side"
+
+n_demos:
+  "0-1_032_7": 0
+  "0-1_032_8": 0
+  "0-1_032_9": 0
+  "0-1_032_10": 0
+  "0-1_032_11": 0
+  "0-1_032_12": 0
+
+role:
+  "0-1_032_7": "eval_only"
+  "0-1_032_8": "eval_only"
+  "0-1_032_9": "eval_only"
+  "0-1_032_10": "eval_only"
+  "0-1_032_11": "eval_only"
+  "0-1_032_12": "eval_only"

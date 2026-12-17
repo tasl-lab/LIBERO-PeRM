@@ -30,13 +30,14 @@ low_prefs:
   description: Slow down
 low_pref_calibration:
   speed_range:
-    pref_anchor: 305.5
-    n_pref: 50
-    naive_anchor: 160.5
+    pref_anchor: 0.004702
+    n_pref: 10
+    measure: ee_speed
+    naive_anchor: 0.009505
     n_naive: 10
     subtask_pref_anchor:
-    - 98.0
-    - 205.0
+    - 0.004805
+    - 0.004702
     subtask_naive_anchor:
-    - 54.0
-    - 106.0
+    - 0.010155
+    - 0.009505

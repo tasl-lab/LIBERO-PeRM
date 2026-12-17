@@ -43,7 +43,7 @@ low_prefs:
     frame: world
     signed: true
     target_obj: akita_black_bowl_1
-    criterion_threshold: -0.002364
+    criterion_threshold: -0.022   # 2026-12-06: follows 2-2_019 (was -0.002364)
     criterion_direction: -1
     target_objs:
     - akita_black_bowl_1

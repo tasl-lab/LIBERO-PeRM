@@ -27,10 +27,11 @@ low_prefs:
 - type: rotation
   params:
     angle_per_step: 0.1
+    carry_only: true
   description: Rotate when moving
 low_pref_calibration:
   rotation:
-    pref_anchor: 0.724473
+    pref_anchor: 0.350267
     n_pref: 10
-    naive_anchor: 0.150798
+    naive_anchor: 0.043019
     n_naive: 10
